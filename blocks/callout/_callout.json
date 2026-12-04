@@ -53,7 +53,9 @@
           "component": "text",
           "name": "content_title",
           "label": "Title",
-          "valueType": "string"
+          "description": "Required: the first heading in the callout is always read as the title",
+          "valueType": "string",
+          "required": true
         },
         {
           "component": "select",

@@ -26,8 +26,9 @@ const HEADINGS = 'h2, h3, h4, h5, h6';
 
 /**
  * Marks the title and subtitle headings of a content cell.
- * Limitation: with an empty title and a subtitle, the subtitle becomes the first heading
- * and is styled as the title (the markup has no way to tell them apart).
+ * The title is a required field in the model, so the first heading is always the title.
+ * Fallback for callouts saved before it was required: with an empty title, a subtitle
+ * becomes the first heading and is styled as the title (the markup can't tell them apart).
  * @param {Element} cell the grouped content cell
  */
 function decorateHeadings(cell) {
