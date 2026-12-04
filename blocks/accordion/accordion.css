@@ -1,0 +1,95 @@
+/* Accordion: default style "lines", variant "boxed" */
+
+.accordion {
+  --accordion-border: #dadada;
+  --accordion-chevron-size: 10px;
+  --accordion-chevron-right: 8px;
+
+  margin: 24px 0;
+  border-top: 1px solid var(--accordion-border);
+}
+
+.accordion .accordion-item {
+  border-bottom: 1px solid var(--accordion-border);
+}
+
+.accordion .accordion-item-label {
+  position: relative;
+  display: block;
+  padding: 16px 40px 16px 0;
+  cursor: pointer;
+  font-family: var(--heading-font-family);
+  font-size: var(--heading-font-size-xs);
+  font-weight: 600;
+  line-height: 1.25;
+  list-style: none;
+}
+
+/* hide the native disclosure triangle (WebKit still needs the pseudo-element) */
+.accordion .accordion-item-label::-webkit-details-marker {
+  display: none;
+}
+
+/* chevron, drawn with borders; rotated when open */
+.accordion .accordion-item-label::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: var(--accordion-chevron-right);
+  width: var(--accordion-chevron-size);
+  height: var(--accordion-chevron-size);
+  border-right: 2px solid currentcolor;
+  border-bottom: 2px solid currentcolor;
+  transform: translateY(-75%) rotate(45deg);
+  transition: transform 0.2s;
+}
+
+.accordion .accordion-item[open] > .accordion-item-label::after {
+  transform: translateY(-25%) rotate(-135deg);
+}
+
+.accordion .accordion-item-label:focus-visible {
+  outline: 2px solid var(--link-color);
+  outline-offset: 2px;
+}
+
+.accordion .accordion-item-body {
+  padding: 0 0 16px;
+}
+
+.accordion .accordion-item-body > :first-child {
+  margin-top: 0;
+}
+
+.accordion .accordion-item-body > :last-child {
+  margin-bottom: 0;
+}
+
+/* variant: boxed */
+.accordion.boxed {
+  --accordion-chevron-right: 20px;
+
+  display: grid;
+  gap: 12px;
+  border-top: 0;
+}
+
+.accordion.boxed .accordion-item {
+  border: 1px solid var(--accordion-border);
+  border-radius: 8px;
+  background-color: var(--light-color);
+}
+
+.accordion.boxed .accordion-item-label {
+  padding: 16px 48px 16px 20px;
+}
+
+.accordion.boxed .accordion-item-body {
+  padding: 0 20px 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .accordion .accordion-item-label::after {
+    transition: none;
+  }
+}

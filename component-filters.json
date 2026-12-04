@@ -16,7 +16,14 @@
       "cards",
       "columns",
       "fragment",
-      "callout"
+      "callout",
+      "accordion"
+    ]
+  },
+  {
+    "id": "accordion",
+    "components": [
+      "accordion-item"
     ]
   },
   {

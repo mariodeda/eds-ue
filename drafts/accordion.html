@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Accordion block test</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <script src="/scripts/aem.js" type="module"></script>
+  <script src="/scripts/scripts.js" type="module"></script>
+  <link rel="stylesheet" href="/styles/styles.css"/>
+</head>
+<body>
+  <header></header>
+  <main>
+    <div>
+      <h1>Accordion block test</h1>
+      <p>Markup below is the predicted AEM output for the accordion model: block options are
+        classes, each item is a row, each item field a cell. The "open" option cell is a guess
+        until verified on a previewed page.</p>
+
+      <h2>Lines (default), multiple open</h2>
+      <div class="accordion">
+        <div>
+          <div><p>What is Edge Delivery Services?</p></div>
+          <div><p>A way to serve AEM content from the edge as plain, fast HTML, decorated by
+            vanilla JS blocks.</p></div>
+        </div>
+        <div>
+          <div><p>Do I need a build step?</p></div>
+          <div><p>No. Files in the repository are served as they are.</p>
+            <ul><li>No bundler</li><li>No transpiler</li></ul></div>
+          <div><p>open</p></div>
+        </div>
+        <div>
+          <div><p>Where are blocks loaded from?</p></div>
+          <div><p>From <code>/blocks/&lt;name&gt;/</code>, only on pages that use them.
+            <a href="/">Read more</a></p></div>
+          <div></div>
+        </div>
+      </div>
+
+      <h2>Boxed, one open at a time</h2>
+      <div class="accordion boxed single">
+        <div>
+          <div><p>Option cell first?</p></div>
+          <div><p>This item puts no option cell at all.</p></div>
+        </div>
+        <div>
+          <div><p>open</p></div>
+          <div><p>Option cell rendered first</p></div>
+          <div><p>The question is still found, because the option cell is taken out by
+            content, not by position.</p></div>
+        </div>
+        <div>
+          <div><p>Third item</p></div>
+          <div><p>Opening this one closes the others.</p></div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer></footer>
+</body>
+</html>
