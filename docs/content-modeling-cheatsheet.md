@@ -1,0 +1,273 @@
+# Content modeling cheatsheet: from Universal Editor model to EDS markup
+
+How to predict the HTML that AEM renders from a block model, and how to design models that don't break later.
+Keep it open while writing a `_<block>.json`.
+
+**Legend:** ✅ confirmed in docs or source (see [Sources](#sources)) · 🧪 not yet confirmed on this project, see [Open questions](#11-open-questions-to-verify-on-this-project)
+
+---
+
+## 1. Rule zero
+
+> **The block's HTML is generated from the *current* model at render time, in field order.**
+> **aem.page and aem.live serve a *snapshot* taken at preview or publish time. Code goes live everywhere the moment you push.**
+
+So any model change can leave different instances of one block with **different HTML** at the same time:
+- what AEM author and the Universal Editor render now;
+- what pages published before the change still serve.
+
+Design models so the JS doesn't care. Section 8 shows which changes are safe.
+
+---
+
+## 2. The three files of a block
+
+```
+blocks/<name>/_<name>.json
+├── definitions[]  → what the Universal Editor offers under "Add"
+│     id: "callout"                       (used by filters)
+│     template.name: "Callout"            (label of the instance)
+│     template.model: "callout"   ───────────────┐
+│     template.filter: "cards"    ───────┐       │
+│     template.<field>: <default value>  │       │  (e.g. "classes": "info")
+├── models[]  ← id "callout"  ───────────┼───────┘  the fields (the markup is decided here)
+└── filters[] ← id "cards"   ────────────┘          which children a container accepts
+```
+
+Then:
+- Add the block id to the **section filter** in `models/_section.json`, or authors can't add the block anywhere.
+- Run `npm run build:json` to merge everything into the root `component-*.json` files, which are what the Universal Editor reads.
+- Use the same name for the folder, the definition `id`, the `model` id and the template `name` (kebab-case and Title Case). The block's class name, and so the `blocks/<name>/` folder that gets loaded, comes from that name. Keep them identical and you never have to think about it.
+- Always use `resourceType: core/franklin/components/block/v1/block`, plus `/block/item` for container children. Custom resource types are not supported (lint: `no-custom-resource-types`). ✅
+
+---
+
+## 3. Predict the rows in 30 seconds
+
+Go through the model's fields **top to bottom**:
+
+```
+for each field, in order:
+  component is "tab"                          → nothing (UI only, panel tab)                    ✅
+  container without multi:true                → treat its fields as if they were inline          ✅
+  name is "classes" or "classes_*"            → class(es) on the block div, NO row              ✅
+  name ends in Alt|Text|Title|Type|MimeType
+      AND the base field exists (image → imageAlt)
+                                              → merged into the base field, NO row              ✅
+  name is "group_field" and group already seen → appended into that group's cell, NO new row   ✅
+  anything else (incl. the first field of a group) → NEW ROW with ONE cell                     ✅
+```
+
+**Rows = fields − tabs − `classes*` − collapsed suffix fields − (every field of a group except the first)**
+
+Example: `image, imageAlt, text` → **2 rows**. `classes, content_title, content_titleType, content_text` → **1 row**.
+
+---
+
+## 4. Field names: the naming *is* the markup
+
+### Suffixes (field collapse), case-sensitive ✅
+
+| Suffix | Merges into `<base>` as | Example |
+|---|---|---|
+| `Alt` | `alt` of the image | `image` + `imageAlt` → `<img alt="…">` |
+| `Text` | text of the link. **A reference with a `…Text` field is ALWAYS a link, even if it's an image** | `link` + `linkText` → `<a>Read more</a>` |
+| `Title` | `title` attribute of the link | `link` + `linkTitle` → `<a title="…">` |
+| `Type` | heading level (`h1`–`h6`) **or** link style (`primary` → `<strong><a>`, `secondary` → `<em><a>`) | `title` + `titleType: h2` → `<h2>` |
+| `MimeType` | tells type inference what the reference is (e.g. render an absolute URL as `<img>`) | `asset` + `assetMimeType` |
+
+**Traps:**
+- A suffix **without** its base field doesn't collapse; it stays its own field. Lint flags it (`no-orphan-collapsible-fields`). So `subTitle` with no `sub` field is a lint error. Use `subtitle` (lowercase t) instead.
+- An **accidental** match **does** collapse. If a model has both `content` and `contentType`, `contentType` disappears into `content`.
+- `imageText` (meant as a caption) turns the image into a **link**. Call it `caption` instead.
+
+### Groups (element grouping) ✅
+- `group_field`: every field with the same `group_` prefix lands, in order, in **one cell**. Suffixes still collapse inside the group (`cta_link` + `cta_linkText`).
+- A field named exactly like an existing group's name joins that group. You can therefore start grouping later **without migrating content**.
+
+### Allowed names (lint `invalid-field-name`) ✅
+Start with a letter; then only letters, digits, `_`, `-`, `:`; **at most one `_`** and **at most one `:`** (`jcr:title` is fine). No spaces.
+
+---
+
+## 5. Value → element (type inference)
+
+| UE component | Stored | Rendered in the cell |
+|---|---|---|
+| `text` | string | plain text. In the browser, `wrapTextNodes()` wraps it in `<p>` ✅ |
+| `text` + `<name>Type` (`h1`–`h6`) | string | `<hN>text</hN>` ✅ |
+| `richtext` | HTML | the HTML as written (`<p>`, `<ul>`, `<h2>`…) ✅ |
+| `reference` (image asset) + `…Alt` | path | `<picture><img src alt></picture>` ✅ |
+| `aem-content` / reference to a non-image / a value starting `http(s)://` or `#` | path or URL | `<a href>…</a>`, using `…Text`, `…Title`, `…Type` if present ✅ |
+| `select` | one value | plain text 🧪 (except the `classes` field, which becomes a block class ✅) |
+| `multiselect`, `aem-tag`, anything `multi: true` | array | `a,b,c` (comma-separated), unless the first value is an image, link or richtext ✅ |
+| `boolean` | boolean | 🧪 **not documented** inside blocks. As `classes_<name>`: `true` adds the `<name>` class ✅. In the page model: `<meta content="true">` (seen on this project ✅) |
+| `number`, `date-time` | number / date | plain text 🧪 (check the exact format) |
+| `tab` | — | nothing; it only groups fields into tabs in the properties panel ✅ |
+| `container` with `multi: true` | nested items | multi-field rendering; **off by default** for xwalk, needs a config flag ✅. Ask before using it. |
+
+Other component types exist (`aem-content-fragment`, `aem-experience-fragment`, `checkbox-group`, `radio-group`, and a multi-line text field). Check the Adobe field-types page in [Sources](#sources) before relying on how they render.
+
+---
+
+## 6. The block shapes
+
+### a) Simple block: one field per row
+```json
+"fields": [ {"name": "image", "component": "reference"}, {"name": "imageAlt", "component": "text"},
+            {"name": "text", "component": "richtext"} ]
+```
+```html
+<div class="hero">
+  <div><div><picture><img src="…" alt="…"></picture></div></div>
+  <div><div><h1>Welcome</h1></div></div>
+</div>
+```
+
+### b) Grouped block: few cells, semantic content (the default choice for content blocks)
+```json
+"fields": [ {"name": "classes", "component": "select"},
+            {"name": "content_title"}, {"name": "content_titleType"}, {"name": "content_text", "component": "richtext"},
+            {"name": "content_link", "component": "aem-content"}, {"name": "content_linkText"}, {"name": "content_linkType"} ]
+```
+```html
+<div class="callout warning">
+  <div><div><h3>Title</h3><p>Text</p><p><strong><a href="…">CTA</a></strong></p></div></div>
+</div>
+```
+
+### c) Container block: rows are items, cells are their fields
+Definition with `template.filter`; one item definition with `resourceType …/block/item` and a model; a filter listing the item.
+```html
+<div class="cards">
+  <div><div><picture>…</picture></div><div><p>Card 1</p></div></div>   ← item 1
+  <div><div><picture>…</picture></div><div><p>Card 2</p></div></div>   ← item 2
+</div>
+```
+- The container's **own** fields render first, one row each, in a single column. ✅
+- `classes` on an item is rendered "as a value list" (docs wording); check the exact HTML before relying on it. 🧪
+
+### d) Key-value block: settings read by name
+`"key-value": true` in the definition template.
+```html
+<div class="product-list">
+  <div><div>category</div><div>smartphones</div></div>
+  <div><div>limit</div><div>8</div></div>
+</div>
+```
+Read it in JS with `readBlockConfig(block)`. Models used **only** as key-value don't count against the 4-cell lint limit. ✅
+
+### e) Columns: layout, not modeling
+Only `rows`, `columns`, `classes` / `classes_*` are allowed; cells hold default content. ✅
+
+### f) Section model → section metadata
+Fields render as a `section-metadata` block. `decorateSections()` turns `style` into **section classes** and everything else into `data-*` attributes, then removes the block. ✅
+
+### g) Page model → `<head>`
+Fields become `<meta name="<field>" content="…">`; read them with `getMetadata('<field>')`. Use the `page-metadata` model, or `<template>-metadata` for per-template fields. ✅
+
+---
+
+## 7. Reading the markup in JS
+
+| Situation | Pattern | Example |
+|---|---|---|
+| Cells you can tell apart by **content** | query by element, not position | `block.querySelector('picture')`, `block.querySelector('h1,h2,h3')` |
+| One grouped cell | decorate the semantic HTML in place | see `blocks/callout/callout.js` |
+| Rows with fixed meaning (stable model) | destructure, but treat each one as optional | `const [mediaRow, textRow] = block.children;` then `if (textRow) …` |
+| Container items | loop over rows | `[...block.children].forEach((row) => …)` (see `cards.js`) |
+| Settings by name | key-value + `readBlockConfig` | `const { category, limit } = readBlockConfig(block);` |
+| Variants | block classes | `block.classList.contains('warning')` |
+
+What `readBlockConfig` returns for each value cell ✅ (source: `scripts/aem.js`):
+- **Key:** the first cell's text run through `toClassName()`, so `"Max Items"` → `max-items`.
+- **Value:**
+  - one `<a>` → `href`; several → an array;
+  - otherwise one `<img>` → `src`; several → an array;
+  - otherwise one `<p>` → its text; several → an array of texts;
+  - otherwise the cell's text.
+
+**Universal Editor rules:**
+- Prefer **decorating in place** (add classes and attributes, wrap or insert elements) over rebuilding. Then the authored elements keep their `data-aue-*` attributes and authors can still click them.
+- If you **must** replace an element, carry the attributes across with `moveInstrumentation(from, to)` from `scripts/scripts.js` (see `cards.js`).
+- `wrapTextNodes()` already moves the attributes from a cell to the `<p>` it creates. ✅
+- `decorate()` must work when run again on fresh markup: `editor-support.js` replaces the block and decorates it again after every edit. ✅
+
+---
+
+## 8. Change safety
+
+| Change | JCR content | Markup (author/UE and new publishes) | Old snapshots on aem.live | Verdict |
+|---|---|---|---|---|
+| Add a field **to an existing group** | untouched | one more element in the same cell | element missing | ✅ safe |
+| Add a field **at the end** | untouched | one more row at the end | row missing | ✅ safe if JS treats it as optional |
+| Insert a field **in the middle** / reorder | untouched | later rows shift | old order | ❌ breaks position-based JS |
+| **Rename** a field | old property orphaned, new one empty | value disappears | old value | ❌ needs a content migration (like renaming a dialog `name` in classic AEM) |
+| **Remove** a field | value stays in JCR | row disappears, later rows shift | row present | ⚠️ safe only if JS doesn't rely on positions |
+| Change the component type (e.g. text → richtext) | value kept | markup changes (bare text → `<p>`) | old markup | ⚠️ check the JS |
+| Remove a `classes` option | old value kept | old class still rendered | old class | ⚠️ JS and CSS need a fallback (callout defaults to `info`) |
+| Rename the block (id / name) | existing instances keep the old name | old class → old folder (404) | old class | ❌ existing blocks lose their JS and CSS |
+
+> The safe changes all **add**. Breaking changes need a plan: migrate the content (or update it in the Universal Editor), republish the affected pages, and accept both HTML structures in the meantime.
+
+---
+
+## 9. Checklist before writing a model
+
+1. **Sketch the final HTML first.** What would an author write as plain rich text? That's the target (David's Model: semantic content, not one field per pixel).
+2. **Content or configuration?** Content → grouped semantic cells. Settings your JS reads (API category, limit, sorting) → key-value.
+3. **At most ~4 cells.** Lint enforces 4 for non-key-value models (`max-cells`). Note that the rule also counts `classes` as one, even though it renders no row. ✅
+4. **Variants go in `classes`** (select or multiselect, or `classes_<flag>` booleans), never as a content field.
+5. **Use field collapse** for anything that's an attribute (alt, link text, link title, heading level, button style).
+6. **Put defaults in the definition template** (`"classes": "info"`), so a new instance looks right straight away.
+7. **Plan for growth:** put fields that will grow into a group now, and add new ungrouped fields only at the end.
+8. **Add the block to the section filter** (or to a container's filter).
+9. **Mind the reserved names:** suffix collisions, `classes`, at most one `_`.
+10. **Write a test page** in `drafts/<block>.html` with the predicted HTML, including the edge cases (missing fields, extra rows, no variant).
+
+---
+
+## 10. The verification loop
+
+```powershell
+npm run build:json       # merge the _*.json files into component-*.json
+npm run lint             # includes the xwalk model rules (on Windows, see the note below)
+```
+
+Push a branch, then author one instance in the Universal Editor with `?ref=<branch>` and preview it. Then:
+
+```powershell
+curl.exe -s https://<branch>--eds-ue--mariodeda.aem.page/<page>.plain.html   # the real HTML your JS receives
+```
+
+```powershell
+curl.exe -s https://<branch>--eds-ue--mariodeda.aem.page/<page>.md           # the same content as a table: rows and cells at a glance
+```
+
+To see **where `data-aue-*` ends up**, view the page source inside the Universal Editor iframe. That page comes from AEM author, not aem.page.
+
+> Windows note: with `core.autocrlf=true`, `npm run lint` reports a `linebreak-style` error for every line. To check only the real problems, run `npx eslint . --rule "linebreak-style: off"`. The permanent fix is `git config core.autocrlf input`.
+
+---
+
+## 11. Open questions to verify on this project
+
+Tick these off as we verify them, and move the answers into the sections above.
+
+- [ ] Does an **empty field** still render an empty row or element (e.g. an empty `<h3>` in a group), or nothing? This decides how much position-based JS can rely on.
+- [ ] How does a plain **`boolean`** field inside a block render (`true` / `false` text, empty cell, nothing)?
+- [ ] Does the block **class** come from the definition `id` or the template `name`? (We keep them equal, so this is curiosity rather than a risk.)
+- [ ] What exact HTML does **`classes` on a container item** produce?
+- [ ] How do **`select`**, **`number`** and **`date-time`** values render (format)?
+- [ ] Where exactly do the **`data-aue-*`** attributes sit for grouped cells? On the cell, or on each element?
+
+---
+
+## Sources
+
+- aem.live: [Content modeling for AEM authoring](https://www.aem.live/developer/component-model-definitions): type inference, field collapse, element grouping, block shapes, page and section models
+- aem.live: [Creating blocks instrumented for the Universal Editor](https://www.aem.live/developer/universal-editor-blocks): the three-step block workflow, `moveInstrumentation`, `?ref=<branch>`
+- aem.live: [David's Model (take 2)](https://www.aem.live/docs/davidsmodel): modeling principles
+- Adobe: [Universal Editor field types](https://experienceleague.adobe.com/en/docs/experience-manager-cloud-service/content/implementing/developing/universal-editor/field-types): every `component` type and field option (validation, conditions, required)
+- Lint rules: `node_modules/eslint-plugin-xwalk` (`max-cells`, `invalid-field-name`, `no-orphan-collapsible-fields`, `no-duplicate-fields`, `no-custom-resource-types`). The `max-cells` source implements the cell counting from section 3.
+- `scripts/aem.js`: `readBlockConfig`, `wrapTextNodes`, `decorateSections`, `toClassName`
