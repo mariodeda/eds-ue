@@ -169,6 +169,7 @@ API quota was used up)
 |---|---|---|---|---|---|---|
 | aem.page (callout + accordion first) | 100 | 98 | 100 | 69 | 1.1 s | 0.0005 |
 | aem.live (older content, hero first) | 99 | 100 | 100 | 69 | 1.1 s | 0.065 |
+| aem.live after the font fix (2 runs) | **100** | 100 | 100 | 69 | 1.0–1.1 s | **0** |
 
 **Built**
 - Fallback fonts tuned per weight in `styles/styles.css`: real Arial Bold for bold (no faux
