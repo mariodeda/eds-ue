@@ -113,9 +113,8 @@ Other component types exist (`aem-content-fragment`, `aem-experience-fragment`, 
 ## 6. The block shapes
 
 ### a) Simple block: one field per row
-```json
-"fields": [ {"name": "image", "component": "reference"}, {"name": "imageAlt", "component": "text"},
-            {"name": "text", "component": "richtext"} ]
+```text
+fields:  image (reference) · imageAlt (text) · text (richtext)
 ```
 ```html
 <div class="hero">
@@ -125,10 +124,10 @@ Other component types exist (`aem-content-fragment`, `aem-experience-fragment`, 
 ```
 
 ### b) Grouped block: few cells, semantic content (the default choice for content blocks)
-```json
-"fields": [ {"name": "classes", "component": "select"},
-            {"name": "content_title"}, {"name": "content_titleType"}, {"name": "content_text", "component": "richtext"},
-            {"name": "content_link", "component": "aem-content"}, {"name": "content_linkText"}, {"name": "content_linkType"} ]
+```text
+fields:  classes (select)
+         content_title (text) · content_titleType (select) · content_text (richtext)
+         content_link (aem-content) · content_linkText (text) · content_linkType (select)
 ```
 ```html
 <div class="callout warning">
@@ -229,19 +228,28 @@ What `readBlockConfig` returns for each value cell ✅ (source: `scripts/aem.js`
 
 ## 10. The verification loop
 
-```powershell
-npm run build:json       # merge the _*.json files into component-*.json
-npm run lint             # includes the xwalk model rules (on Windows, see the note below)
-```
-
-Push a branch, then author one instance in the Universal Editor with `?ref=<branch>` and preview it. Then:
+Merge the `_*.json` files into the root `component-*.json` files, then lint, which includes the xwalk model rules (on Windows, see the note below):
 
 ```powershell
-curl.exe -s https://<branch>--eds-ue--mariodeda.aem.page/<page>.plain.html   # the real HTML your JS receives
+npm run build:json
 ```
 
 ```powershell
-curl.exe -s https://<branch>--eds-ue--mariodeda.aem.page/<page>.md           # the same content as a table: rows and cells at a glance
+npm run lint
+```
+
+Push a branch, then author one instance in the Universal Editor with `?ref=<branch>` and preview it.
+
+The real HTML your JS receives:
+
+```powershell
+curl.exe -s https://<branch>--eds-ue--mariodeda.aem.page/<page>.plain.html
+```
+
+The same content as a table, with rows and cells at a glance:
+
+```powershell
+curl.exe -s https://<branch>--eds-ue--mariodeda.aem.page/<page>.md
 ```
 
 To see **where `data-aue-*` ends up**, view the page source inside the Universal Editor iframe. That page comes from AEM author, not aem.page.
