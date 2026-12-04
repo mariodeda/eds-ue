@@ -40,17 +40,54 @@
   --nav-height: 64px;
 }
 
-/* fallback fonts */
+/*
+ * fallback fonts
+ * fonts.css loads in the lazy phase, so first paint uses these. Each face maps a web font
+ * weight to the matching Arial weight (real Arial Bold, not a faux bold of Arial Regular)
+ * and is tuned so the swap moves nothing:
+ *   size-adjust     = web font width / Arial width (same text, measured in the browser).
+ *                     Headings are calibrated on Title Case text: Arial capitals run wider.
+ *   ascent/descent  = web font metric / size-adjust (size-adjust scales the overrides too)
+ * Re-measure if the web fonts change. Platforms without Arial (Android) use sans-serif.
+ */
 @font-face {
   font-family: roboto-condensed-fallback;
-  size-adjust: 88.82%;
-  src: local('Arial');
+  font-weight: 700;
+  size-adjust: 81.5%;
+  ascent-override: 129.69%;
+  descent-override: 35.7%;
+  line-gap-override: 0%;
+  src: local('Arial Bold'), local('Arial-BoldMT');
 }
 
 @font-face {
   font-family: roboto-fallback;
-  size-adjust: 99.529%;
-  src: local('Arial');
+  font-weight: 400;
+  size-adjust: 99.51%;
+  ascent-override: 95.47%;
+  descent-override: 25.12%;
+  line-gap-override: 0%;
+  src: local('Arial'), local('ArialMT');
+}
+
+@font-face {
+  font-family: roboto-fallback;
+  font-weight: 500;
+  size-adjust: 100.42%;
+  ascent-override: 94.6%;
+  descent-override: 24.9%;
+  line-gap-override: 0%;
+  src: local('Arial'), local('ArialMT');
+}
+
+@font-face {
+  font-family: roboto-fallback;
+  font-weight: 700;
+  size-adjust: 93.98%;
+  ascent-override: 101.09%;
+  descent-override: 26.6%;
+  line-gap-override: 0%;
+  src: local('Arial Bold'), local('Arial-BoldMT');
 }
 
 @media (width >= 900px) {
@@ -322,10 +359,34 @@ main > .section:first-of-type {
   }
 }
 
-/* section metadata */
+/*
+ * section metadata
+ * The section model's "style" values become classes on the section (aem.js
+ * decorateSections). Kept in styles.css, not lazy-styles.css: any section can be first.
+ */
 main .section.light,
 main .section.highlight {
   background-color: var(--light-color);
   margin: 0;
   padding: 40px 0;
+}
+
+/* dark: re-declares the colour tokens, so every block inside that uses them adapts */
+main .section.dark {
+  --background-color: #131313;
+  --light-color: #262626;
+  --dark-color: #c4c4c4;
+  --text-color: #f4f4f4;
+  --link-color: #8ea6ff;
+  --link-hover-color: #b9c8ff;
+
+  margin: 0;
+  padding: 40px 0;
+  background-color: var(--background-color);
+  color: var(--text-color);
+}
+
+/* narrow: a comfortable reading width for text-heavy sections */
+main .section.narrow > div {
+  max-width: 760px;
 }
