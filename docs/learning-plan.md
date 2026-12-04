@@ -184,7 +184,7 @@ API quota was used up)
   so both adapt to any section. Test page: `drafts/section-styles.html`.
 
 - `blocks/hero/hero.js` (was an empty file): replaces the authored picture with one whose
-  breakpoints fit the cover-cropped hero (2000 px from 600 px wide, 1500 px on 2x screens,
+  breakpoints fit the cover-cropped hero (2000 px from 600 px wide, 1500 px on ≥1.5x screens,
   750 px otherwise). A hero in the first section is loaded `eager` with
   `fetchpriority="high"`; anywhere else it stays lazy. Width/height and the Universal Editor
   instrumentation move to the new `<img>`. Test page: `drafts/hero.html`.
@@ -234,6 +234,19 @@ API quota was used up)
 - Only the first section's first image is the LCP candidate: `waitForFirstImage` makes it
   eager and the page waits for it. Images are not in the initial HTML as eager, so the LCP
   request can only start after `scripts.js` runs (Lighthouse "request discoverable": by design).
+- `fetchpriority` must be set before the request starts. `createOptimizedPicture` sets `src`
+  immediately, and an eager `<img>` downloads even while detached, so setting the priority
+  afterwards was too late (Lighthouse still saw it at Low). Create it lazy, set
+  `fetchPriority = 'high'`, then `loading = 'eager'`.
+- Measured trade-off on aem.live (Lighthouse, 3 runs each, simulated slow 4G, 1.75x phone):
+
+  | Hero | File | Priority | LCP | Perf |
+  |---|---|---|---|---|
+  | Before | 750 px, 11 KB | Low | 948–959 ms | 100 |
+  | After | 1500 px, 31 KB | High | 1169–1240 ms | 100 |
+
+  A sharp hero costs ~250 ms of LCP on a slow connection and stays well inside the score.
+  It's a choice, not a free win: an image that is upscaled 2x would be the alternative.
 - `createOptimizedPicture` doesn't set `width` / `height`: copy them, or give the image a CSS
   `aspect-ratio` (cards), or it will shift the layout when it loads.
 - Replacing an authored `<img>` needs `moveInstrumentation(img, newImg)` for the Universal
