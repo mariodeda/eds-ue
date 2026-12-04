@@ -98,6 +98,12 @@ footer .footer[data-block-status="loaded"] {
   visibility: visible;
 }
 
+/* page properties "Hide header" / "Hide footer" (body classes set in scripts.js, eager phase) */
+body.hide-header header,
+body.hide-footer footer {
+  display: none;
+}
+
 h1,
 h2,
 h3,

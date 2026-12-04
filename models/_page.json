@@ -21,6 +21,20 @@
           "name": "keywords",
           "multi": true,
           "label": "Keywords"
+        },
+        {
+          "component": "boolean",
+          "valueType": "boolean",
+          "name": "hide-header",
+          "label": "Hide header",
+          "description": "Removes the site header and navigation from this page"
+        },
+        {
+          "component": "boolean",
+          "valueType": "boolean",
+          "name": "hide-footer",
+          "label": "Hide footer",
+          "description": "Removes the site footer from this page"
         }
       ]
     }

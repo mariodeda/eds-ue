@@ -5,6 +5,7 @@ import {
   decorateSections,
   decorateBlocks,
   decorateTemplateAndTheme,
+  getMetadata,
   waitForFirstImage,
   loadSection,
   loadSections,
@@ -43,6 +44,27 @@ export function moveInstrumentation(from, to) {
       .map(({ nodeName }) => nodeName)
       .filter((attr) => attr.startsWith('data-aue-') || attr.startsWith('data-richtext-')),
   );
+}
+
+/**
+ * Reads a boolean page metadata flag.
+ * Accepts "true" (Universal Editor toggles) as well as "yes"/"on" (bulk metadata sheets).
+ * @param {string} name the metadata name
+ * @returns {boolean} true if the flag is set
+ */
+function isMetadataEnabled(name) {
+  return ['true', 'yes', 'on'].includes(getMetadata(name).trim().toLowerCase());
+}
+
+/**
+ * Applies the page-level header/footer switches (page properties "Hide header" / "Hide footer").
+ * Runs in the eager phase, before the body is shown, so the CSS can drop the space
+ * reserved for the header before first paint (no layout shift).
+ * The body classes are the single source of truth for loadLazy() and styles.css.
+ */
+function decoratePageChrome() {
+  document.body.classList.toggle('hide-header', isMetadataEnabled('hide-header'));
+  document.body.classList.toggle('hide-footer', isMetadataEnabled('hide-footer'));
 }
 
 /**
@@ -129,6 +151,7 @@ export function decorateMain(main) {
 async function loadEager(doc) {
   document.documentElement.lang = 'en';
   decorateTemplateAndTheme();
+  decoratePageChrome();
   const main = doc.querySelector('main');
   if (main) {
     decorateMain(main);
@@ -151,7 +174,8 @@ async function loadEager(doc) {
  * @param {Element} doc The container element
  */
 async function loadLazy(doc) {
-  loadHeader(doc.querySelector('header'));
+  // hidden header/footer: skip the block entirely, so header.js/css and /nav are never fetched
+  if (!doc.body.classList.contains('hide-header')) loadHeader(doc.querySelector('header'));
 
   const main = doc.querySelector('main');
   await loadSections(main);
@@ -160,7 +184,7 @@ async function loadLazy(doc) {
   const element = hash ? doc.getElementById(hash.substring(1)) : false;
   if (hash && element) element.scrollIntoView();
 
-  loadFooter(doc.querySelector('footer'));
+  if (!doc.body.classList.contains('hide-footer')) loadFooter(doc.querySelector('footer'));
 
   loadCSS(`${window.hlx.codeBasePath}/styles/lazy-styles.css`);
   loadFonts();
