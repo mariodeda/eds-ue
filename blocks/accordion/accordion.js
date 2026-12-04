@@ -19,7 +19,7 @@
  *     is verified on a previewed page.
  */
 
-import { moveInstrumentation } from '../../scripts/scripts.js';
+import { isInEditor, moveInstrumentation } from '../../scripts/scripts.js';
 
 const ITEM_OPTIONS = ['open'];
 
@@ -103,4 +103,16 @@ export default function decorate(block) {
     // cells not rendered (the option cell, empty cells) go away with the row
     row.replaceWith(details);
   });
+
+  if (block.children.length) return;
+
+  // no items: show authors a hint in the editor, render nothing for visitors
+  if (isInEditor(block)) {
+    const placeholder = document.createElement('p');
+    placeholder.className = 'accordion-placeholder';
+    placeholder.textContent = 'Accordion: add items to make it visible';
+    block.append(placeholder);
+  } else {
+    block.classList.add('accordion-empty');
+  }
 }

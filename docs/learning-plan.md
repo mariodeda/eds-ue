@@ -118,10 +118,25 @@ and as toggles, and an option per item.
   - Style (`classes` select): lines (default) or boxed;
   - One open at a time (`classes_single` toggle), done with the native `<details name>`
     exclusive group, no JavaScript;
-  - per item: question, answer, Open by default (`classes_open` toggle).
+  - per item: question, answer, Open by default (`classes_open` toggle);
+  - an empty accordion shows an "add items" placeholder in the Universal Editor and renders
+    nothing for visitors.
+- `isInEditor(element)` in `scripts/scripts.js`, reusable by any block.
 
 **Findings**
-- *(to be filled in once authored and previewed)*
+- A container block = parent definition with a `filter` + item definition
+  (`.../block/item`) + `filters[]` entry. AEM analogy: a component with a parsys and an
+  allowed-components policy.
+- Block model fields other than `classes*` render as rows *before* the item rows. Keeping
+  the block model to options only means every row is an item.
+- Replacing a row (here with `<details>`) needs `moveInstrumentation(row, newEl)`, or the
+  Universal Editor can no longer select or reorder the item.
+- Detecting the Universal Editor: only the author-side rendering carries `data-aue-*`
+  instrumentation, so `element.closest('[data-aue-resource]')` is the signal. No URL,
+  hostname or iframe checks. Check before instrumentation is moved off the element.
+- Nested blocks inside accordion or tab panels need sections, not a container block (EDS
+  allows one level of nesting).
+- *(markup of item options: to be filled in once authored and previewed)*
 
 **Open**
 - What exact HTML does an item's `classes_open` produce, and where in the row?

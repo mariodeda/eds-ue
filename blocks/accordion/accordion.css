@@ -65,6 +65,17 @@
   margin-bottom: 0;
 }
 
+/* empty block: hint shown in the Universal Editor only */
+.accordion .accordion-placeholder {
+  margin: 0;
+  padding: 24px;
+  border: 2px dashed var(--accordion-border);
+  border-radius: 8px;
+  color: var(--dark-color);
+  font-size: var(--body-font-size-s);
+  text-align: center;
+}
+
 /* variant: boxed */
 .accordion.boxed {
   --accordion-chevron-right: 20px;
@@ -86,6 +97,11 @@
 
 .accordion.boxed .accordion-item-body {
   padding: 0 20px 16px;
+}
+
+/* empty block: nothing for visitors (after the variants, which set display) */
+.accordion.accordion-empty {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

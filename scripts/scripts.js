@@ -47,6 +47,19 @@ export function moveInstrumentation(from, to) {
 }
 
 /**
+ * Tells whether an element is rendered for editing in the Universal Editor.
+ * Only the author-side rendering carries data-aue-* instrumentation (it is what lets the
+ * editor select a component); aem.page and aem.live never do. So the markup itself is the
+ * signal: no URL, hostname or iframe sniffing needed.
+ * Call it before moving instrumentation off the element (e.g. before replacing rows).
+ * @param {Element} element the element to check, usually the block
+ * @returns {boolean} true if the element is instrumented for the Universal Editor
+ */
+export function isInEditor(element) {
+  return !!element?.closest('[data-aue-resource]');
+}
+
+/**
  * Reads a boolean page metadata flag.
  * Accepts "true" (Universal Editor toggles) as well as "yes"/"on" (bulk metadata sheets).
  * @param {string} name the metadata name
