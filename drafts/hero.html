@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Hero block test</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <script src="/scripts/aem.js" type="module"></script>
+  <script src="/scripts/scripts.js" type="module"></script>
+  <link rel="stylesheet" href="/styles/styles.css"/>
+</head>
+<body>
+  <header></header>
+  <main>
+    <div>
+      <div class="hero">
+        <div>
+          <div>
+            <picture>
+              <source type="image/webp" srcset="/media_134b848c697e9152f269fa3b79696b855040912ba.png?width=2000&format=webply&optimize=medium" media="(min-width: 600px)">
+              <source type="image/webp" srcset="/media_134b848c697e9152f269fa3b79696b855040912ba.png?width=750&format=webply&optimize=medium">
+              <source type="image/png" srcset="/media_134b848c697e9152f269fa3b79696b855040912ba.png?width=2000&format=png&optimize=medium" media="(min-width: 600px)">
+              <img loading="lazy" alt="" src="/media_134b848c697e9152f269fa3b79696b855040912ba.png?width=750&format=png&optimize=medium" width="1600" height="886">
+            </picture>
+          </div>
+        </div>
+        <div>
+          <div><h1>Hero in the first section: eager, high priority</h1></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <h2>Second section</h2>
+      <p>Markup above is the server output for the hero (copied from aem.live).</p>
+    </div>
+  </main>
+  <footer></footer>
+</body>
+</html>

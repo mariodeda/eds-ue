@@ -18,7 +18,7 @@ where the analogy breaks, and ends with a practice exercise.
 | 0 | How a page renders | ✅ Done | Hide header / footer page toggles |
 | 1 | First block and content modeling | ✅ Done (one test open) | Callout block, cheatsheet |
 | 2 | Container blocks and variants | ✅ Done | Accordion block, `isInEditor()` |
-| 3 | Styling and performance | 🟡 In progress | |
+| 3 | Styling and performance | ✅ Done (2 lessons deferred) | Tuned fallback fonts, section styles, hero images |
 | 4 | External API with loading states | ⬜ To do | |
 | 5 | Pagination and URL state | ⬜ To do | |
 | 6 | Detail pages | ⬜ To do | |
@@ -183,6 +183,12 @@ API quota was used up)
   background) and the accordion border (`color-mix` of `currentcolor`) now derive from tokens,
   so both adapt to any section. Test page: `drafts/section-styles.html`.
 
+- `blocks/hero/hero.js` (was an empty file): replaces the authored picture with one whose
+  breakpoints fit the cover-cropped hero (2000 px from 600 px wide, 1500 px on 2x screens,
+  750 px otherwise). A hero in the first section is loaded `eager` with
+  `fetchpriority="high"`; anywhere else it stays lazy. Width/height and the Universal Editor
+  instrumentation move to the new `<img>`. Test page: `drafts/hero.html`.
+
 **Findings**
 - The waterfall shows the three phases: eager (~270 ms: `aem.js`, `scripts.js`,
   `styles.css`, first section's blocks), lazy (330–760 ms: header, other blocks), then
@@ -210,6 +216,30 @@ API quota was used up)
 - SEO 69 is by design: `*.aem.page` and `*.aem.live` send `X-Robots-Tag: noindex, nofollow`;
   only the production domain is indexed.
 - Render-blocking `styles.css` (2 KB) and unminified JS are by design (no build step).
+
+**Images**
+- Authored images are served by the media bus as `./media_<hash>.<ext>`: content-addressed,
+  so cacheable forever. Query parameters pick the rendition: `width`, `format` (`webply` =
+  lossy WebP, or the original format) and `optimize`.
+- The server already outputs a `<picture>`: WebP and original-format `<source>`s at 2000 px
+  from 600 px wide and 750 px below, `loading="lazy"`, and the intrinsic `width` / `height`
+  (so the browser reserves space). `createOptimizedPicture(src, alt, eager, breakpoints)` in
+  aem.js builds the same structure in block JS, with your own breakpoints.
+- Breakpoints are `<source media>` queries, first match wins: they choose by viewport (and
+  can add `min-resolution`), not by the rendered size like `srcset` + `sizes` would.
+- Size the rendition from how the image is *drawn*: `object-fit: cover` in a box taller than
+  the image's ratio scales it up. The phone hero was drawn ~745 CSS px wide from a 750 px file
+  on a 2x screen (~2x upscaled). Now 1500 px: 31 KB instead of 11 KB, and sharp. Cards
+  (`aspect-ratio: 4/3` + cover) are drawn ~960 device px from 750 px: mild, left as is.
+- Only the first section's first image is the LCP candidate: `waitForFirstImage` makes it
+  eager and the page waits for it. Images are not in the initial HTML as eager, so the LCP
+  request can only start after `scripts.js` runs (Lighthouse "request discoverable": by design).
+- `createOptimizedPicture` doesn't set `width` / `height`: copy them, or give the image a CSS
+  `aspect-ratio` (cards), or it will shift the layout when it loads.
+- Replacing an authored `<img>` needs `moveInstrumentation(img, newImg)` for the Universal
+  Editor (same as rows in module 2).
+- A block without JS still gets `blocks/<name>/<name>.js` requested: the boilerplate keeps
+  an empty file so it loads instead of 404ing.
 
 **Deferred** (authoring lessons, documented, not fixed)
 - *Heading order:* the callout title is `h2` and its subtitle `h4`, skipping `h3`
