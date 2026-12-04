@@ -93,7 +93,8 @@
                   "name": "Callout",
                   "model": "callout",
                   "classes": "info",
-                  "content_titleType": "h3"
+                  "content_titleType": "h3",
+                  "content_subtitleType": "h4"
                 }
               }
             }

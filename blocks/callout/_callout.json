@@ -11,7 +11,8 @@
               "name": "Callout",
               "model": "callout",
               "classes": "info",
-              "content_titleType": "h3"
+              "content_titleType": "h3",
+              "content_subtitleType": "h4"
             }
           }
         }
@@ -72,6 +73,38 @@
             {
               "name": "h4",
               "value": "h4"
+            }
+          ]
+        },
+        {
+          "component": "text",
+          "name": "content_subtitle",
+          "label": "Subtitle",
+          "valueType": "string"
+        },
+        {
+          "component": "select",
+          "name": "content_subtitleType",
+          "label": "Subtitle level",
+          "description": "Pick a level below the title level, e.g. title h3 → subtitle h4",
+          "valueType": "string",
+          "value": "h4",
+          "options": [
+            {
+              "name": "h3",
+              "value": "h3"
+            },
+            {
+              "name": "h4",
+              "value": "h4"
+            },
+            {
+              "name": "h5",
+              "value": "h5"
+            },
+            {
+              "name": "h6",
+              "value": "h6"
             }
           ]
         },

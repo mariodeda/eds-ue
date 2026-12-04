@@ -69,10 +69,21 @@
   margin-bottom: 0;
 }
 
-.callout .callout-content h2,
-.callout .callout-content h3,
-.callout .callout-content h4 {
+/* headings inside the text stay modest; title and subtitle are styled by role, not by level */
+.callout .callout-content :is(h2, h3, h4, h5, h6) {
+  font-size: var(--heading-font-size-xs);
+}
+
+.callout .callout-content .callout-title {
   font-size: var(--heading-font-size-s);
+}
+
+.callout .callout-content .callout-subtitle {
+  margin-top: 4px;
+  color: var(--dark-color);
+  font-family: var(--body-font-family);
+  font-size: var(--body-font-size-s);
+  font-weight: 500;
 }
 
 @media (width >= 900px) {

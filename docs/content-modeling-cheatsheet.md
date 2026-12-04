@@ -84,6 +84,9 @@ Example: `image, imageAlt, text` → **2 rows**. `classes, content_title, conten
 ### Groups (element grouping) ✅
 - `group_field`: every field with the same `group_` prefix lands, in order, in **one cell**. Suffixes still collapse inside the group (`cta_link` + `cta_linkText`).
 - A field named exactly like an existing group's name joins that group. You can therefore start grouping later **without migrating content**.
+- **A group keeps no field names.** The published HTML is just a flat run of elements, so JS and CSS can only tell fields apart by **element type** or **order inside the cell**. Give every field in a group its own element type: two fields that both render as `<p>` can't be told apart. For example, use `subtitle` + `subtitleType: h4` instead of plain text. `data-aue-prop` doesn't help, because it exists only in the Universal Editor.
+- Plain `text` inside a group renders as `<p>`. aem.live's teaser example shows `teaserText_subtitle` becoming `<p>…</p>`. ✅
+- **Adding a field to a group is safe:** existing instances render exactly as before, and the new element just isn't there. Its position in the model decides where it appears inside the cell.
 
 ### Allowed names (lint `invalid-field-name`) ✅
 Start with a letter; then only letters, digits, `_`, `-`, `:`; **at most one `_`** and **at most one `:`** (`jcr:title` is fine). No spaces.
@@ -126,12 +129,13 @@ fields:  image (reference) · imageAlt (text) · text (richtext)
 ### b) Grouped block: few cells, semantic content (the default choice for content blocks)
 ```text
 fields:  classes (select)
-         content_title (text) · content_titleType (select) · content_text (richtext)
+         content_title (text) · content_titleType (select)
+         content_subtitle (text) · content_subtitleType (select) · content_text (richtext)
          content_link (aem-content) · content_linkText (text) · content_linkType (select)
 ```
 ```html
-<div class="callout warning">
-  <div><div><h3>Title</h3><p>Text</p><p><strong><a href="…">CTA</a></strong></p></div></div>
+<div class="callout success">
+  <div><div><h2 id="…">Title</h2><h3 id="…">Subtitle</h3><p>Text</p><p><strong><a href="…">CTA</a></strong></p></div></div>
 </div>
 ```
 
@@ -217,12 +221,13 @@ What `readBlockConfig` returns for each value cell ✅ (source: `scripts/aem.js`
 2. **Content or configuration?** Content → grouped semantic cells. Settings your JS reads (API category, limit, sorting) → key-value.
 3. **At most ~4 cells.** Lint enforces 4 for non-key-value models (`max-cells`). Note that the rule also counts `classes` as one, even though it renders no row. ✅
 4. **Variants go in `classes`** (select or multiselect, or `classes_<flag>` booleans), never as a content field.
-5. **Use field collapse** for anything that's an attribute (alt, link text, link title, heading level, button style).
-6. **Put defaults in the definition template** (`"classes": "info"`), so a new instance looks right straight away.
-7. **Plan for growth:** put fields that will grow into a group now, and add new ungrouped fields only at the end.
-8. **Add the block to the section filter** (or to a container's filter).
-9. **Mind the reserved names:** suffix collisions, `classes`, at most one `_`.
-10. **Write a test page** in `drafts/<block>.html` with the predicted HTML, including the edge cases (missing fields, extra rows, no variant).
+5. **One element type per field inside a group** (heading, paragraph, link, image). If two fields would both render as `<p>`, merge them into one richtext field or give one of them a `…Type`.
+6. **Use field collapse** for anything that's an attribute (alt, link text, link title, heading level, button style).
+7. **Put defaults in the definition template** (`"classes": "info"`), so a new instance looks right straight away.
+8. **Plan for growth:** put fields that will grow into a group now, and add new ungrouped fields only at the end.
+9. **Add the block to the section filter** (or to a container's filter).
+10. **Mind the reserved names:** suffix collisions, `classes`, at most one `_`.
+11. **Write a test page** in `drafts/<block>.html` with the predicted HTML, including the edge cases (missing fields, extra rows, no variant).
 
 ---
 
