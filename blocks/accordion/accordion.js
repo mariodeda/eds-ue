@@ -7,47 +7,54 @@
  *     "classes" (Style: "" or "boxed") and the "classes_single" toggle ("single" when on).
  *     The block model has no other fields, so the block has no rows of its own:
  *     every row is an item.
- *   - Each item is one row, each item field one cell, in model order:
+ *   - Each item is one row, each item field one cell, in model order (verified on aem.page):
  *     <div class="accordion boxed single">
  *       <div>                                 ← item (Accordion Item)
- *         <div><p>Question</p></div>          ← title (text)
+ *         <div>Question</div>                 ← title (text): bare text, no <p>
  *         <div><p>Answer…</p></div>           ← text (richtext)
- *         <div><p>open</p></div>              ← classes_open, expected as a value list cell
+ *         <div>accordion-item, open</div>     ← classes_open: item name + active options
  *       </div>
  *     </div>
- *   - The item option cell is located defensively (see itemCells) until its exact markup
- *     is verified on a previewed page.
+ *     The option cell is always there (just "accordion-item" when the toggle is off).
+ *     aem.js wrapTextNodes() later wraps bare text cells in <p> before decorate() runs.
  */
 
 import { isInEditor, moveInstrumentation } from '../../scripts/scripts.js';
 
+// first token of the option cell: the item's name, as for a block's own classes
+const ITEM_NAME = 'accordion-item';
 const ITEM_OPTIONS = ['open'];
+const OPTION_TOKENS = [ITEM_NAME, ...ITEM_OPTIONS];
 
 let accordionCount = 0;
 
 const isEmpty = (cell) => !cell.textContent.trim() && !cell.querySelector('img');
 
 /**
- * True if the cell only holds item option names, e.g. "open".
+ * Reads the item's option cell. Verified on aem.page: an item model with classes_* fields
+ * always renders an extra cell holding the item name first, then the active options,
+ * comma-separated: "accordion-item" (toggle off) or "accordion-item, open" (toggle on).
  * @param {Element} cell
+ * @returns {string[]|null} the option tokens, or null if this is not the option cell
  */
-function isOptionCell(cell) {
-  if (cell.querySelector('a, img')) return false;
-  const tokens = cell.textContent.trim().split(/[\s,]+/).filter(Boolean);
-  return tokens.length > 0 && tokens.every((token) => ITEM_OPTIONS.includes(token));
+function optionTokens(cell) {
+  if (cell.querySelector('a, img')) return null;
+  const tokens = cell.textContent.split(/[\s,]+/).filter(Boolean);
+  const known = tokens.length > 0 && tokens.every((token) => OPTION_TOKENS.includes(token));
+  return known ? tokens : null;
 }
 
 /**
  * Splits an item row into its question cell, answer cell and options.
- * Question and answer are required in the model, so they are the first two non-empty
- * cells once the option cell (if any) is taken out, whatever position it renders at.
+ * The option cell is found by content, not position. Question and answer are required in
+ * the model, so they are the first two non-empty cells once the option cell is taken out.
  * @param {Element} row
  */
 function itemCells(row) {
   const cells = [...row.children];
-  const optionCell = cells.length > 2 ? cells.find(isOptionCell) : undefined;
+  const optionCell = cells.length > 2 ? cells.find((cell) => optionTokens(cell)) : undefined;
   const [titleCell, textCell] = cells.filter((cell) => cell !== optionCell && !isEmpty(cell));
-  const options = optionCell ? optionCell.textContent.trim().split(/[\s,]+/) : [];
+  const options = optionCell ? optionTokens(optionCell) : [];
   return { titleCell, textCell, options };
 }
 

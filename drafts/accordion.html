@@ -12,28 +12,29 @@
   <main>
     <div>
       <h1>Accordion block test</h1>
-      <p>Markup below is the predicted AEM output for the accordion model: block options are
-        classes, each item is a row, each item field a cell. The "open" option cell is a guess
-        until verified on a previewed page.</p>
+      <p>The first accordion mirrors the markup verified on aem.page (bare-text question, option
+        cell "accordion-item[, open]"). The second keeps older guesses (no option cell, option
+        cell first) to show the decoration does not depend on position.</p>
 
       <h2>Lines (default), multiple open</h2>
       <div class="accordion">
         <div>
-          <div><p>What is Edge Delivery Services?</p></div>
+          <div>What is Edge Delivery Services?</div>
           <div><p>A way to serve AEM content from the edge as plain, fast HTML, decorated by
             vanilla JS blocks.</p></div>
+          <div>accordion-item</div>
         </div>
         <div>
-          <div><p>Do I need a build step?</p></div>
+          <div>Do I need a build step?</div>
           <div><p>No. Files in the repository are served as they are.</p>
             <ul><li>No bundler</li><li>No transpiler</li></ul></div>
-          <div><p>open</p></div>
+          <div>accordion-item, open</div>
         </div>
         <div>
-          <div><p>Where are blocks loaded from?</p></div>
+          <div>Where are blocks loaded from?</div>
           <div><p>From <code>/blocks/&lt;name&gt;/</code>, only on pages that use them.
             <a href="/">Read more</a></p></div>
-          <div></div>
+          <div>accordion-item</div>
         </div>
       </div>
 

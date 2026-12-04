@@ -105,7 +105,7 @@ Start with a letter; then only letters, digits, `_`, `-`, `:`; **at most one `_`
 | `aem-content` / reference to a non-image / a value starting `http(s)://` or `#` | path or URL | `<a href>…</a>`, using `…Text`, `…Title`, `…Type` if present ✅ |
 | `select` | one value | plain text 🧪 (except the `classes` field, which becomes a block class ✅) |
 | `multiselect`, `aem-tag`, anything `multi: true` | array | `a,b,c` (comma-separated), unless the first value is an image, link or richtext ✅ |
-| `boolean` | boolean | 🧪 **not documented** inside blocks. As `classes_<name>`: `true` adds the `<name>` class ✅. In the page model: `<meta content="true">` (seen on this project ✅) |
+| `boolean` | boolean | 🧪 **not documented** as a plain field inside blocks. As `classes_<name>` on a block: `true` adds the `<name>` class ✅. As `classes_<name>` on a container item: `<name>` is added to the item's option cell ✅ (see 6c). In the page model: `<meta content="true">` (seen on this project ✅) |
 | `number`, `date-time` | number / date | plain text 🧪 (check the exact format) |
 | `tab` | — | nothing; it only groups fields into tabs in the properties panel ✅ |
 | `container` with `multi: true` | nested items | multi-field rendering; **off by default** for xwalk, needs a config flag ✅. Ask before using it. |
@@ -149,7 +149,16 @@ Definition with `template.filter`; one item definition with `resourceType …/bl
 </div>
 ```
 - The container's **own** fields render first, one row each, in a single column. ✅
-- `classes` on an item is rendered "as a value list" (docs wording); check the exact HTML before relying on it. 🧪
+- `classes` / `classes_*` on an **item** render as an extra **cell**, in model order, holding the item's name first, then the active options, comma-separated ✅ (accordion, this project).
+- That cell is **always there** once the item model has a `classes*` field, even with every option off, because the name is always in it. Read options by content (split on commas, drop the name), never as a class on the row.
+
+```html
+<div>                                   ← item row
+  <div>Question</div>                   ← text: bare text (wrapTextNodes adds <p> in the browser)
+  <div><p>Answer…</p></div>             ← richtext
+  <div>accordion-item, open</div>       ← classes_open on; just "accordion-item" when off
+</div>
+```
 
 ### d) Key-value block: settings read by name
 `"key-value": true` in the definition template.
@@ -271,7 +280,7 @@ Tick these off as we verify them, and move the answers into the sections above.
 - [ ] Does an **empty field** still render an empty row or element (e.g. an empty `<h3>` in a group), or nothing? This decides how much position-based JS can rely on.
 - [ ] How does a plain **`boolean`** field inside a block render (`true` / `false` text, empty cell, nothing)?
 - [ ] Does the block **class** come from the definition `id` or the template `name`? (We keep them equal, so this is curiosity rather than a risk.)
-- [ ] What exact HTML does **`classes` on a container item** produce?
+- [x] What exact HTML does **`classes` on a container item** produce? → an extra cell `item-name, option…`, always present (see 6c).
 - [ ] How do **`select`**, **`number`** and **`date-time`** values render (format)?
 - [ ] Where exactly do the **`data-aue-*`** attributes sit for grouped cells? On the cell, or on each element?
 

@@ -136,11 +136,16 @@ and as toggles, and an option per item.
   hostname or iframe checks. Check before instrumentation is moved off the element.
 - Nested blocks inside accordion or tab panels need sections, not a container block (EDS
   allows one level of nesting).
-- *(markup of item options: to be filled in once authored and previewed)*
+- Item options (verified on aem.page): `classes_open` on an item renders as an extra cell,
+  `<div>accordion-item, open</div>`: the item's name first, then the active options. The cell
+  is always there, even with the toggle off (`<div>accordion-item</div>`). The first version
+  of the JS expected only option names in that cell, so the name made it miss "open": that's
+  the reason to verify predicted markup on a previewed page before trusting it.
+- A plain `text` field renders as bare text in its cell, without `<p>`. `wrapTextNodes()` in
+  aem.js adds the `<p>` before `decorate()` runs.
 
 **Open**
-- What exact HTML does an item's `classes_open` produce, and where in the row?
-- Does a toggle that is off render an empty cell or nothing?
+- Check the empty-accordion placeholder and the item options in the Universal Editor itself.
 
 ---
 
