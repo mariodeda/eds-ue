@@ -17,8 +17,8 @@ where the analogy breaks, and ends with a practice exercise.
 |---|---|---|---|
 | 0 | How a page renders | ✅ Done | Hide header / footer page toggles |
 | 1 | First block and content modeling | ✅ Done (one test open) | Callout block, cheatsheet |
-| 2 | Container blocks and variants | 🟡 In progress | Accordion block |
-| 3 | Styling and performance | ⬜ To do | |
+| 2 | Container blocks and variants | ✅ Done | Accordion block, `isInEditor()` |
+| 3 | Styling and performance | 🟡 In progress | |
 | 4 | External API with loading states | ⬜ To do | |
 | 5 | Pagination and URL state | ⬜ To do | |
 | 6 | Detail pages | ⬜ To do | |
@@ -143,9 +143,18 @@ and as toggles, and an option per item.
   the reason to verify predicted markup on a previewed page before trusting it.
 - A plain `text` field renders as bare text in its cell, without `<p>`. `wrapTextNodes()` in
   aem.js adds the `<p>` before `decorate()` runs.
+- Block options and item options differ only in where they land: a block's go into its class
+  list (the table header), an item's into a value-list cell the block JS must read. The docs
+  cover this in one sentence, so the previewed `.plain.html` is the source of truth.
+- `<details name>` grouping is document-wide, so every "single" accordion needs a unique name.
+  A module-level counter does it: an ES module runs once per page, so all `decorate()` calls
+  share it (like a static field). Names only need to be unique, not stable, so re-decoration
+  in the Universal Editor and fragments are fine; never use them as link targets.
+- Exclusive open/close is HTML behaviour; CSS only styles the `[open]` state, and the browser's
+  default styles hide the closed content.
 
-**Open**
-- Check the empty-accordion placeholder and the item options in the Universal Editor itself.
+**Verified** on aem.page: block toggle (`accordion single`, items grouped and exclusive) and
+item toggle (item 2 open by default).
 
 ---
 
