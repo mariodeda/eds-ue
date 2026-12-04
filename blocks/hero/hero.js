@@ -6,7 +6,7 @@
  * Why not the default picture: the image fills the block with object-fit: cover. On narrow
  * screens the block is taller than the image's aspect ratio, so the image is scaled up and
  * cropped at the sides: a 412 x 413 hero draws a 1.8:1 image about 745 CSS px wide, which
- * is ~1490 device pixels on a 2x phone. The default 750 px rendition is then upscaled ~2x.
+ * is ~1490 device pixels on a 2x phone (~1300 at 1.75x). The 750 px rendition is upscaled.
  */
 
 import { createOptimizedPicture } from '../../scripts/aem.js';
@@ -15,7 +15,7 @@ import { moveInstrumentation } from '../../scripts/scripts.js';
 // first match wins: <source media> is evaluated top to bottom
 const BREAKPOINTS = [
   { media: '(min-width: 600px)', width: '2000' },
-  { media: '(min-resolution: 2dppx)', width: '1500' },
+  { media: '(min-resolution: 1.5dppx)', width: '1500' },
   { width: '750' },
 ];
 
@@ -32,9 +32,15 @@ export default function decorate(block) {
   const main = block.closest('main');
   const isLcpCandidate = !!main && block.closest('.section') === main.querySelector('.section');
 
-  const picture = createOptimizedPicture(img.src, img.alt, isLcpCandidate, BREAKPOINTS);
+  // created lazy on purpose: createOptimizedPicture sets src right away, and an eager <img>
+  // starts downloading even before it is in the document, so the priority set afterwards
+  // would come too late. A detached lazy <img> waits; switch it once the priority is set.
+  const picture = createOptimizedPicture(img.src, img.alt, false, BREAKPOINTS);
   const optimized = picture.querySelector('img');
-  if (isLcpCandidate) optimized.fetchPriority = 'high';
+  if (isLcpCandidate) {
+    optimized.fetchPriority = 'high';
+    optimized.loading = 'eager';
+  }
 
   // keep the intrinsic size (aspect ratio) and the Universal Editor instrumentation
   ['width', 'height'].forEach((attr) => {
