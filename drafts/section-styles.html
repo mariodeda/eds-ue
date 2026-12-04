@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Section styles test</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <script src="/scripts/aem.js" type="module"></script>
+  <script src="/scripts/scripts.js" type="module"></script>
+  <link rel="stylesheet" href="/styles/styles.css"/>
+</head>
+<body>
+  <header></header>
+  <main>
+    <div>
+      <h1>Section styles test</h1>
+      <p>Default section. Below: a dark section and a dark + narrow section, each with the same
+        blocks, to check that blocks adapt through the colour tokens.</p>
+      <p><a href="/">A text link</a></p>
+      <div class="callout info"><div><div>
+        <h3>Info callout</h3><p>Tinted from the accent and the section background.</p>
+      </div></div></div>
+    </div>
+    <div>
+      <h2>Dark section</h2>
+      <p>Text, a <a href="/">link</a> and buttons:</p>
+      <p><strong><a href="/">Primary</a></strong></p>
+      <p><em><a href="/">Secondary</a></em></p>
+      <div class="callout info"><div><div>
+        <h3>Info</h3><p>Info callout on dark.</p>
+      </div></div></div>
+      <div class="callout success"><div><div>
+        <h3>Success</h3><p>Success callout on dark.</p>
+      </div></div></div>
+      <div class="callout warning"><div><div>
+        <h3>Warning</h3><p>Warning callout on dark.</p>
+      </div></div></div>
+      <div class="callout error"><div><div>
+        <h3>Error</h3><p>Error callout with a <a href="/">link</a>.</p>
+      </div></div></div>
+      <div class="accordion boxed">
+        <div>
+          <div>Boxed item on dark</div>
+          <div><p>Uses the light colour token, re-declared for dark.</p></div>
+          <div>accordion-item, open</div>
+        </div>
+        <div>
+          <div>Second item</div>
+          <div><p>Animated open and close.</p></div>
+          <div>accordion-item</div>
+        </div>
+      </div>
+      <div class="section-metadata">
+        <div><div>style</div><div>dark</div></div>
+      </div>
+    </div>
+    <div>
+      <h2>Dark and narrow section</h2>
+      <p>Narrow keeps long text at a comfortable reading width. Lorem ipsum dolor sit amet,
+        consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna
+        aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.</p>
+      <div class="accordion">
+        <div>
+          <div>Lines style on dark</div>
+          <div><p>The border colour is derived from the text colour.</p></div>
+          <div>accordion-item</div>
+        </div>
+        <div>
+          <div>Another question</div>
+          <div><p>Another answer.</p></div>
+          <div>accordion-item</div>
+        </div>
+      </div>
+      <div class="section-metadata">
+        <div><div>style</div><div>dark, narrow</div></div>
+      </div>
+    </div>
+  </main>
+  <footer></footer>
+</body>
+</html>

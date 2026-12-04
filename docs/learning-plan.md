@@ -162,6 +162,63 @@ item toggle (item 2 open by default).
 
 **Goal:** global styles, fonts, CLS-free layouts, image handling, and a Lighthouse score of 100.
 
+**Baseline** (Lighthouse 12, mobile, run locally in headless Edge: the anonymous PageSpeed
+API quota was used up)
+
+| | Perf | A11y | Best pr. | SEO | LCP | CLS |
+|---|---|---|---|---|---|---|
+| aem.page (callout + accordion first) | 100 | 98 | 100 | 69 | 1.1 s | 0.0005 |
+| aem.live (older content, hero first) | 99 | 100 | 100 | 69 | 1.1 s | 0.065 |
+
+**Built**
+- Fallback fonts tuned per weight in `styles/styles.css`: real Arial Bold for bold (no faux
+  bold), `size-adjust` from measured widths, `ascent-` / `descent-` / `line-gap-override` from
+  the web fonts' metrics. Whole-page reflow test, fallback vs real fonts: 0 elements moved at
+  412, 768 and 1280 px (the old values moved 31–111); one knife-edge heading at 360 px.
+- Accordion open/close animation with `::details-content` + `interpolate-size`, as progressive
+  enhancement inside `prefers-reduced-motion: no-preference`.
+- Section styles **Dark** and **Narrow** (`models/_section.json`, `styles/styles.css`). Dark
+  re-declares the colour tokens; the callout background (`color-mix` of accent and section
+  background) and the accordion border (`color-mix` of `currentcolor`) now derive from tokens,
+  so both adapt to any section. Test page: `drafts/section-styles.html`.
+
+**Findings**
+- The waterfall shows the three phases: eager (~270 ms: `aem.js`, `scripts.js`,
+  `styles.css`, first section's blocks), lazy (330–760 ms: header, other blocks), then
+  `lazy-styles.css` and fonts last (~890 ms).
+- Fonts load lazily, so first paint uses the fallback, and a fallback with different metrics
+  reflows text when the web font swaps in: that was the 0.065 CLS. On desktop (≥ 900 px) and on
+  repeat visits (`sessionStorage` flag `fonts-loaded`), `scripts.js` loads fonts in the eager
+  phase instead.
+- `size-adjust` matches *average* width; single words differ by ±1–4% (Arial capitals run
+  wider), so calibrate on text like the real content (Title Case for headings). A heading that
+  fills its line to the pixel can still wrap differently: zero CLS at every width is not
+  achievable with a metric-matched fallback, only at the widths that matter.
+- `size-adjust` also scales the ascent / descent overrides: override = real metric / size-adjust.
+- Canvas `measureText` ignores faux bold; measure layout in the DOM.
+- A faux bold of Arial Regular has the same advance widths as regular, so bold text with a
+  single-face fallback was ~1% narrower than Roboto Bold.
+- React analogy: `next/font` generates exactly these fallback overrides at build time; EDS has
+  no build, so they are hand-tuned once.
+- Colour tokens as CSS custom properties cascade: re-declaring them on a section re-themes
+  every block inside that reads them. Hard-coded colours in blocks don't adapt (the boilerplate
+  cards border is one).
+- Custom properties resolve per element, so `--callout-background` built from
+  `--callout-accent` follows each tone variant without repeating it.
+- Section styles belong in `styles.css` (eager), not `lazy-styles.css`: any section can be first.
+- SEO 69 is by design: `*.aem.page` and `*.aem.live` send `X-Robots-Tag: noindex, nofollow`;
+  only the production domain is indexed.
+- Render-blocking `styles.css` (2 KB) and unminified JS are by design (no build step).
+
+**Deferred** (authoring lessons, documented, not fixed)
+- *Heading order:* the callout title is `h2` and its subtitle `h4`, skipping `h3`
+  (Lighthouse a11y 98). Fix in content (subtitle level h3), or derive the subtitle level from
+  the title level in code so authors can't skip one.
+- *LCP and content order:* with the callout and accordion above the hero, the hero is not in
+  the first section, so its image is lazy-loaded and the LCP element became the accordion's
+  answer text. Rule: the first section should hold the LCP element; `waitForFirstImage` only
+  makes the first section's image eager.
+
 ## Module 4: External API with loading states
 
 **Goal:** a block that fetches data client-side, with skeleton loading, error and empty states.

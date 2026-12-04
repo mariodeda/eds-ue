@@ -150,6 +150,14 @@
           {
             "name": "Highlight",
             "value": "highlight"
+          },
+          {
+            "name": "Dark",
+            "value": "dark"
+          },
+          {
+            "name": "Narrow",
+            "value": "narrow"
           }
         ]
       }

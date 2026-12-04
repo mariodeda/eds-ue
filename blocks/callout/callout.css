@@ -1,7 +1,10 @@
 .callout {
   --callout-accent: #3b63fb;
-  --callout-background: #eef2ff;
   --callout-icon: "i";
+
+  /* a tint of the accent over the section background: light on light sections,
+     dark on dark ones. Resolved per element, so tone variants only set the accent */
+  --callout-background: color-mix(in srgb, var(--callout-accent) 10%, var(--background-color));
 
   position: relative;
   margin: 24px 0;
@@ -14,19 +17,16 @@
 /* tone variants: only the custom properties change */
 .callout.success {
   --callout-accent: #1a7f37;
-  --callout-background: #eafaf0;
   --callout-icon: "✓";
 }
 
 .callout.warning {
   --callout-accent: #9a6700;
-  --callout-background: #fff8e5;
   --callout-icon: "!";
 }
 
 .callout.error {
   --callout-accent: #cf222e;
-  --callout-background: #ffeef0;
   --callout-icon: "×";
 }
 

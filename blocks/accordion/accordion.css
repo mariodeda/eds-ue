@@ -1,7 +1,8 @@
 /* Accordion: default style "lines", variant "boxed" */
 
 .accordion {
-  --accordion-border: #dadada;
+  /* derived from the text colour, so it works on light and dark sections */
+  --accordion-border: color-mix(in srgb, currentcolor 20%, transparent);
   --accordion-chevron-size: 10px;
   --accordion-chevron-right: 8px;
 
@@ -102,6 +103,32 @@
 /* empty block: nothing for visitors (after the variants, which set display) */
 .accordion.accordion-empty {
   display: none;
+}
+
+/*
+ * open/close animation, progressive enhancement:
+ * ::details-content styles the part of <details> that is hidden when closed, and
+ * interpolate-size lets block-size transition to "auto". Browsers without them open
+ * instantly; users who ask for reduced motion get no animation.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) and selector(::details-content) {
+    .accordion {
+      interpolate-size: allow-keywords;
+    }
+
+    .accordion .accordion-item::details-content {
+      block-size: 0;
+      overflow-y: clip;
+      transition:
+        block-size 0.25s ease,
+        content-visibility 0.25s allow-discrete;
+    }
+
+    .accordion .accordion-item[open]::details-content {
+      block-size: auto;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
