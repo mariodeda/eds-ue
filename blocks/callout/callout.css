@@ -1,0 +1,87 @@
+.callout {
+  --callout-accent: #3b63fb;
+  --callout-background: #eef2ff;
+  --callout-icon: "i";
+
+  position: relative;
+  margin: 24px 0;
+  border-left: 6px solid var(--callout-accent);
+  border-radius: 8px;
+  padding: 20px 20px 20px 64px;
+  background-color: var(--callout-background);
+}
+
+/* tone variants: only the custom properties change */
+.callout.success {
+  --callout-accent: #1a7f37;
+  --callout-background: #eafaf0;
+  --callout-icon: "✓";
+}
+
+.callout.warning {
+  --callout-accent: #9a6700;
+  --callout-background: #fff8e5;
+  --callout-icon: "!";
+}
+
+.callout.error {
+  --callout-accent: #cf222e;
+  --callout-background: #ffeef0;
+  --callout-icon: "×";
+}
+
+/* decorative icon: the "/ ''" alt text keeps it silent for screen readers */
+.callout::before {
+  content: var(--callout-icon) / "";
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background-color: var(--callout-accent);
+  color: var(--background-color);
+  font-family: var(--body-font-family);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* announced by screen readers, not shown */
+.callout .callout-tone {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.callout .callout-content > :first-child,
+.callout .callout-tone + * {
+  margin-top: 0;
+}
+
+.callout .callout-content > :last-child {
+  margin-bottom: 0;
+}
+
+.callout .callout-content h2,
+.callout .callout-content h3,
+.callout .callout-content h4 {
+  font-size: var(--heading-font-size-s);
+}
+
+@media (width >= 900px) {
+  .callout {
+    padding: 24px 32px 24px 72px;
+  }
+
+  .callout::before {
+    top: 24px;
+    left: 28px;
+  }
+}

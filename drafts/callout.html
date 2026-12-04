@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Callout block test</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <script src="/scripts/aem.js" type="module"></script>
+  <script src="/scripts/scripts.js" type="module"></script>
+  <link rel="stylesheet" href="/styles/styles.css"/>
+</head>
+<body>
+  <header></header>
+  <main>
+    <div>
+      <h1>Callout block test</h1>
+      <p>Markup below mimics what AEM renders for the callout model: the Tone is a block class,
+        and all content_* fields are grouped into one cell.</p>
+      <div class="callout info">
+        <div><div>
+          <h3>Did you know?</h3>
+          <p>Blocks only download their JS and CSS on pages that use them.</p>
+          <p><a href="/">Read more</a></p>
+        </div></div>
+      </div>
+      <div class="callout success">
+        <div><div>
+          <h2>Order placed</h2>
+          <p>Your order is confirmed. You will get an email shortly.</p>
+          <p><strong><a href="/">View order</a></strong></p>
+        </div></div>
+      </div>
+      <div class="callout warning">
+        <div><div>
+          <h3>Maintenance tonight</h3>
+          <p>Checkout will be unavailable from <strong>22:00 to 23:00</strong>.</p>
+          <p><em><a href="/">Status page</a></em></p>
+        </div></div>
+      </div>
+      <div class="callout error">
+        <div><div>
+          <h4>Payment failed</h4>
+          <p>Your card was declined. Try another payment method.</p>
+        </div></div>
+      </div>
+    </div>
+    <div>
+      <h2>Edge cases</h2>
+      <p>No tone class (should fall back to info), text only, and an unexpected extra row.</p>
+      <div class="callout">
+        <div><div>
+          <p>A callout with text only and no tone selected.</p>
+        </div></div>
+      </div>
+      <div class="callout warning">
+        <div><div>
+          <h3>Two rows</h3>
+          <p>First row.</p>
+        </div></div>
+        <div><div>
+          <p>Second row, e.g. from older content.</p>
+        </div></div>
+      </div>
+    </div>
+  </main>
+  <footer></footer>
+</body>
+</html>
