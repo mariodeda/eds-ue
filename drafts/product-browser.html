@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Product browser test</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <script src="/scripts/aem.js" type="module"></script>
+  <script src="/scripts/scripts.js" type="module"></script>
+  <link rel="stylesheet" href="/styles/styles.css"/>
+</head>
+<body>
+  <header></header>
+  <main>
+    <div>
+      <h1>Product browser test</h1>
+      <p>Module 5: Preact + Signals + htm. The state lives in the URL: try
+        <a href="?q=phone&amp;sort=price-asc">?q=phone&amp;sort=price-asc</a>,
+        <a href="?category=laptops">?category=laptops</a> or
+        <a href="?page=99">?page=99</a> (corrected to the last page), then Back and Forward.</p>
+    </div>
+    <div>
+      <h2>Browse products</h2>
+      <!-- the predicted key-value markup; some labels customised, others left out to test the defaults -->
+      <div class="product-browser">
+        <div><div>page-size</div><div>8</div></div>
+        <div><div>search-label</div><div>Find a product</div></div>
+        <div><div>search-placeholder</div><div>Try "phone" or "Apple"</div></div>
+        <div><div>results-message</div><div>Showing {from}–{to} of {count}</div></div>
+        <div><div>previous-label</div><div>← Back</div></div>
+        <div><div>next-label</div><div>More →</div></div>
+      </div>
+    </div>
+  </main>
+  <footer></footer>
+</body>
+</html>

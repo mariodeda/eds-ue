@@ -20,7 +20,7 @@ where the analogy breaks, and ends with a practice exercise.
 | 2 | Container blocks and variants | ✅ Done | Accordion block, `isInEditor()` |
 | 3 | Styling and performance | ✅ Done (2 lessons deferred) | Tuned fallback fonts, section styles, hero images |
 | 4 | External API with loading states | ✅ Done | Product List block (DummyJSON) |
-| 5 | Pagination and URL state | ⬜ To do | |
+| 5 | Pagination and URL state | 🟡 In progress (authoring check open) | Product Browser block (Preact + Signals + htm) |
 | 6 | Detail pages | ⬜ To do | |
 | 7 | Query index | ⬜ To do | |
 | 8 | Authentication (DummyJSON) | ⬜ To do | |
@@ -336,6 +336,83 @@ API quota was used up)
 ## Module 5: Pagination and URL state
 
 **Goal:** paginate and filter API results, keeping state in the URL (shareable, back button works).
+
+**Approach:** an experiment with **Preact + Signals + htm** for one application-like block,
+while every other block stays vanilla JS. The aem.live FAQ supports frameworks "within
+application-centric blocks", keeping simple blocks plain.
+
+**Built**
+- `scripts/vendor/preact.min.js`: Preact 11.3, hooks, Signals 2.11 and htm 3.1 in one ES
+  module (22.5 KB minified, 9.1 KB gzipped). Built by `npm run build:vendor` (esbuild) from
+  `tools/build/preact-entry.js` and the pinned devDependencies, then committed, like
+  `dompurify.min.js`. Rebuild only when upgrading. Only pages with the block load it.
+- **Product Browser** block (`blocks/product-browser/`): search, category, sort and pages over
+  the DummyJSON products, state in the URL (`?q=`, `?category=`, `?sort=`, `?page=`).
+  - Model: key-value, with UE `tab` fields grouping the properties panel into Settings,
+    Search and filters, Pagination and Messages. Products per page plus **21 authorable
+    labels**: everything visible or announced that doesn't come from the API. Labels with
+    values use placeholders: `{from}–{to} of {count} products`, `Page {page}`,
+    `Rated {rating} out of 5`. The definition template stores the default texts, so authors
+    see and edit them; the JS has the same defaults for labels without a row.
+  - Category names come from the API (`/products/categories`), fetched once per page.
+- Test page: `drafts/product-browser.html` (custom labels, some left to the defaults).
+
+**Findings**
+- *Labels: key-value, not element grouping.* A group renders as one cell with no field names:
+  21 plain text labels would be a run of identical `<p>`s read by position, and one empty
+  label shifts every later one. Key-value rows are read by name, an empty label has no row
+  (verified in module 4) and falls back, and the xwalk lint exempts key-value models from the
+  4-cell limit (`max-cells` checks for `key-value` in the definition). UE `tab` fields only
+  organise the panel: the lint skips them (`base-rule.js`: "ignore tabs").
+- *No build step for project code.* htm parses tagged templates (`` html`<li>${x}</li>` ``)
+  in the browser, without `eval`, so the CSP in `head.html` needs no `unsafe-eval`. Block
+  code is imported by a trusted script, so `strict-dynamic` allows its imports. JSX would need
+  a build step. The vendored bundle is a one-time artifact, not part of the daily loop.
+- *Why one bundle:* a CDN means a second origin (discouraged before LCP, and a third party in
+  the critical path); separate files + an import map means a chain of requests
+  (signals → signals-core → preact) and a change to every page's `<head>`.
+- *Signals vs React state.* Components read `signal.value` and re-render only when a signal
+  they read changes. The root component reads none, so it renders once. Passing a signal
+  itself as a child (`${store.summary}`) makes Preact update that text node directly, without
+  re-rendering any component (measured in the spike: 2 updates, 1 render). `computed` is
+  `useMemo` and `effect` is `useEffect`, without dependency arrays: dependencies are whatever
+  the function reads.
+- *State outside components.* `createStore()` holds the signals, the actions and the data
+  effect; components only read and call them. Testable without rendering, and the same
+  shape as a small store in React.
+- *Race conditions:* the data effect's cleanup aborts the previous request (`AbortController`),
+  so a slow old response can't overwrite newer results. Verified: a slow page 2 is aborted
+  when page 3 is requested.
+- *History:* push for deliberate steps (page, sort, category, Enter), replace for refinements.
+  The first version replaced on every pause while typing, which silently dropped the previous
+  step from history (Back skipped the sort). Now the first search of a typing session pushes,
+  later pauses replace: typing "phone" leaves one entry, not "p", "ph", "pho"…
+- *Links, not buttons, for pages:* `<a href="?page=3">` with a click handler. Plain clicks
+  stay in the page; Ctrl/⌘/middle clicks are left to the browser (new tab), and the links
+  work for copy and share.
+- *Invalid URL state is corrected, not trusted:* unknown sort → default; a category with
+  a search → the search wins (DummyJSON can't combine them); `?page=99` → the last page, with
+  `replaceState` so Back doesn't return to the broken URL.
+- *Universal Editor:* Preact owns the block's content, which only works because the block has
+  no inline-editable content (settings live in the properties panel, the instrumentation on
+  the block element). In the editor the state stays in memory (`isInEditor`), so the editor
+  frame's URL is never changed. The editor replaces a block after each change without
+  unmounting it: the block notices on the next `popstate` (`block.isConnected` is false),
+  then unmounts (`render(null, block)`), disposes the effect and removes its listener.
+- *Layout:* Preact's first render is synchronous, so toolbar and placeholders are in place
+  before the section is shown. The summary line and pagination keep a fixed height while
+  empty, and placeholders match the cards (1003.6 px for both in the test).
+- *Paging feedback:* on the first load, placeholders; when paging, the old results stay,
+  dimmed with `aria-busy`, until the new ones arrive (no flash). Focus moves to the summary
+  line and the block scrolls into view, so keyboard users continue from the top of the
+  results. A `role="status"` region announces loading, results, empty and error states.
+- *Limits accepted:* one Product Browser per page drives the URL (two would share the same
+  parameters); two code styles in one repo; ~9 KB more on pages with the block, so keep it
+  out of the first section.
+
+**Open**
+- Add the block in the Universal Editor, *Publish → Preview*, and check: the key-value markup
+  with all labels, that tab fields render no rows, and how the labels look in the panel tabs.
 
 ## Module 6: Detail pages
 

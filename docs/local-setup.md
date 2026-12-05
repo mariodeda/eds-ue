@@ -109,6 +109,7 @@ $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Env
 | `models/_*.json` | Models for default content, sections and page metadata (`_page.json`, `_section.json`, …). |
 | `blocks/<name>/_<name>.json` | Each block's definition, model and filter for the Universal Editor. |
 | `component-definition.json`, `component-models.json`, `component-filters.json` | **Generated** from the partials above by `npm run build:json`. Never edit by hand. |
+| `scripts/vendor/preact.min.js` | **Generated** by `npm run build:vendor` from `tools/build/preact-entry.js`: Preact, Signals and htm in one file, used by the Product Browser block. Rebuild only when upgrading the pinned versions in `package.json`. |
 | `helix-query.yaml` | Query index (`/query-index.json`): which pages and which properties. |
 | `helix-sitemap.yaml` | Sitemap built from the query index. |
 | `.hlxignore` | Files never served on `aem.page` / `aem.live` (same syntax as `.gitignore`). |

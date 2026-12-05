@@ -423,6 +423,176 @@
     ]
   },
   {
+    "id": "product-browser",
+    "fields": [
+      {
+        "component": "tab",
+        "name": "tab-settings",
+        "label": "Settings"
+      },
+      {
+        "component": "number",
+        "name": "page-size",
+        "label": "Products per page",
+        "description": "1 to 30",
+        "valueType": "number",
+        "value": 12,
+        "validation": {
+          "numberMin": 1,
+          "numberMax": 30
+        }
+      },
+      {
+        "component": "tab",
+        "name": "tab-filters",
+        "label": "Search and filters"
+      },
+      {
+        "component": "text",
+        "name": "search-label",
+        "label": "Search label",
+        "valueType": "string"
+      },
+      {
+        "component": "text",
+        "name": "search-placeholder",
+        "label": "Search placeholder",
+        "valueType": "string",
+        "description": "Hint inside the empty search field; the search label stays the field name"
+      },
+      {
+        "component": "text",
+        "name": "category-label",
+        "label": "Category label",
+        "valueType": "string"
+      },
+      {
+        "component": "text",
+        "name": "category-all",
+        "label": "All categories option",
+        "valueType": "string"
+      },
+      {
+        "component": "text",
+        "name": "sort-label",
+        "label": "Sort label",
+        "valueType": "string"
+      },
+      {
+        "component": "text",
+        "name": "sort-relevance",
+        "label": "Sort option: default order",
+        "valueType": "string"
+      },
+      {
+        "component": "text",
+        "name": "sort-price-asc",
+        "label": "Sort option: price ascending",
+        "valueType": "string"
+      },
+      {
+        "component": "text",
+        "name": "sort-price-desc",
+        "label": "Sort option: price descending",
+        "valueType": "string"
+      },
+      {
+        "component": "text",
+        "name": "sort-rating",
+        "label": "Sort option: rating",
+        "valueType": "string"
+      },
+      {
+        "component": "text",
+        "name": "sort-title",
+        "label": "Sort option: name",
+        "valueType": "string"
+      },
+      {
+        "component": "tab",
+        "name": "tab-pagination",
+        "label": "Pagination"
+      },
+      {
+        "component": "text",
+        "name": "pagination-label",
+        "label": "Pagination name",
+        "valueType": "string",
+        "description": "Read by screen readers for the page links"
+      },
+      {
+        "component": "text",
+        "name": "previous-label",
+        "label": "Previous link",
+        "valueType": "string"
+      },
+      {
+        "component": "text",
+        "name": "next-label",
+        "label": "Next link",
+        "valueType": "string"
+      },
+      {
+        "component": "text",
+        "name": "page-label",
+        "label": "Page link name",
+        "valueType": "string",
+        "description": "Read by screen readers; {page} is the page number"
+      },
+      {
+        "component": "tab",
+        "name": "tab-messages",
+        "label": "Messages"
+      },
+      {
+        "component": "text",
+        "name": "results-message",
+        "label": "Results summary",
+        "valueType": "string",
+        "description": "{from} and {to} are the products shown, {count} the total"
+      },
+      {
+        "component": "text",
+        "name": "loading-message",
+        "label": "Loading message",
+        "valueType": "string",
+        "description": "Read by screen readers while products load"
+      },
+      {
+        "component": "text",
+        "name": "empty-message",
+        "label": "No results message",
+        "valueType": "string"
+      },
+      {
+        "component": "text",
+        "name": "error-message",
+        "label": "Error message",
+        "valueType": "string"
+      },
+      {
+        "component": "text",
+        "name": "retry-label",
+        "label": "Retry button",
+        "valueType": "string"
+      },
+      {
+        "component": "text",
+        "name": "rating-label",
+        "label": "Rating",
+        "valueType": "string",
+        "description": "Read by screen readers; {rating} is the rating"
+      },
+      {
+        "component": "text",
+        "name": "untitled-label",
+        "label": "Fallback product name",
+        "valueType": "string",
+        "description": "Shown if a product has no name"
+      }
+    ]
+  },
+  {
     "id": "product-list",
     "fields": [
       {

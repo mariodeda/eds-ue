@@ -61,7 +61,8 @@
         "fragment",
         "callout",
         "accordion",
-        "product-list"
+        "product-list",
+        "product-browser"
       ]
     }
   ]

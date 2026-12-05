@@ -207,6 +207,44 @@
           }
         },
         {
+          "title": "Product Browser",
+          "id": "product-browser",
+          "plugins": {
+            "xwalk": {
+              "page": {
+                "resourceType": "core/franklin/components/block/v1/block",
+                "template": {
+                  "name": "Product Browser",
+                  "model": "product-browser",
+                  "key-value": true,
+                  "page-size": 12,
+                  "search-label": "Search products",
+                  "search-placeholder": "Name, brand…",
+                  "category-label": "Category",
+                  "category-all": "All categories",
+                  "sort-label": "Sort by",
+                  "sort-relevance": "Featured",
+                  "sort-price-asc": "Price: low to high",
+                  "sort-price-desc": "Price: high to low",
+                  "sort-rating": "Top rated",
+                  "sort-title": "Name: A to Z",
+                  "pagination-label": "Pagination",
+                  "previous-label": "Previous",
+                  "next-label": "Next",
+                  "page-label": "Page {page}",
+                  "results-message": "{from}–{to} of {count} products",
+                  "loading-message": "Loading products…",
+                  "empty-message": "No products found.",
+                  "error-message": "Products could not be loaded.",
+                  "retry-label": "Try again",
+                  "rating-label": "Rated {rating} out of 5",
+                  "untitled-label": "Untitled product"
+                }
+              }
+            }
+          }
+        },
+        {
           "title": "Product List",
           "id": "product-list",
           "plugins": {
