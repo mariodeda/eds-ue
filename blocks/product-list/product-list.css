@@ -1,0 +1,161 @@
+/* Product List: a grid of product cards with loading, empty and error states (data-state) */
+
+.product-list {
+  /* derived from the text colour, so placeholders work on light and dark sections */
+  --product-list-placeholder: color-mix(in srgb, currentcolor 12%, transparent);
+
+  margin: 24px 0;
+}
+
+/* the status message: shown for the empty and error states, hidden (but announced) otherwise */
+.product-list .product-list-status {
+  margin: 0;
+  color: var(--dark-color);
+}
+
+.product-list .product-list-status:focus {
+  outline: none;
+}
+
+.product-list .product-list-items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.product-list .product-list-item {
+  min-width: 0;
+}
+
+/* square box, sized before the image arrives: the image can't shift the layout */
+.product-list .product-list-image {
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+  background-color: var(--light-color);
+}
+
+.product-list .product-list-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/*
+ * Every text line has a fixed height (lh = one line of the element's own line-height),
+ * whatever the product: a long title is cut at two lines, a missing brand still takes its
+ * line. Cards and placeholders are therefore the same height, and nothing moves on load.
+ */
+.product-list .product-list-title,
+.product-list .product-list-brand,
+.product-list .product-list-meta {
+  margin: 0;
+  line-height: 1.35;
+  overflow: hidden;
+}
+
+.product-list .product-list-title {
+  height: 2lh;
+  margin-top: 12px;
+  font-family: var(--body-font-family);
+  font-size: var(--body-font-size-s);
+  font-weight: 500;
+}
+
+.product-list .product-list-brand,
+.product-list .product-list-meta {
+  height: 1lh;
+  font-size: var(--body-font-size-xs);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.product-list .product-list-brand {
+  color: var(--dark-color);
+}
+
+.product-list .product-list-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.product-list .product-list-price {
+  font-weight: 700;
+}
+
+/* visually hidden, still read by screen readers */
+.product-list .product-list-sr,
+.product-list:is([data-state="loading"], [data-state="loaded"]) .product-list-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* placeholders: bars drawn as backgrounds inside the same fixed-height lines */
+.product-list .product-list-skeleton .product-list-image {
+  background-color: var(--product-list-placeholder);
+}
+
+.product-list .product-list-skeleton :is(.product-list-title, .product-list-brand, .product-list-meta) {
+  background-image:
+    linear-gradient(var(--product-list-placeholder) 0 0),
+    linear-gradient(var(--product-list-placeholder) 0 0);
+  background-repeat: no-repeat;
+}
+
+.product-list .product-list-skeleton .product-list-title {
+  background-position: 0 0.2lh, 0 1.2lh;
+  background-size: 90% 0.6lh, 60% 0.6lh;
+}
+
+.product-list .product-list-skeleton :is(.product-list-brand, .product-list-meta) {
+  background-position: 0 0.2lh, 100% 0.2lh;
+  background-size: 40% 0.6lh, 0 0;
+}
+
+.product-list .product-list-skeleton .product-list-meta {
+  background-size: 30% 0.6lh, 20% 0.6lh;
+}
+
+.product-list .product-list-retry {
+  margin-top: 12px;
+}
+
+/* .button sets display, which would override the hidden attribute */
+.product-list .product-list-retry[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .product-list .product-list-skeleton {
+    animation: product-list-pulse 1.5s ease-in-out infinite;
+  }
+}
+
+@keyframes product-list-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (width >= 600px) {
+  .product-list .product-list-items {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (width >= 900px) {
+  .product-list .product-list-items {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 32px 24px;
+  }
+}

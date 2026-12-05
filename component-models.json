@@ -421,5 +421,132 @@
         "valueType": "string"
       }
     ]
+  },
+  {
+    "id": "product-list",
+    "fields": [
+      {
+        "component": "select",
+        "name": "category",
+        "label": "Category",
+        "description": "Products come from the DummyJSON API; leave on All categories for a mix",
+        "valueType": "string",
+        "value": "",
+        "options": [
+          {
+            "name": "All categories",
+            "value": ""
+          },
+          {
+            "name": "Beauty",
+            "value": "beauty"
+          },
+          {
+            "name": "Fragrances",
+            "value": "fragrances"
+          },
+          {
+            "name": "Furniture",
+            "value": "furniture"
+          },
+          {
+            "name": "Groceries",
+            "value": "groceries"
+          },
+          {
+            "name": "Home Decoration",
+            "value": "home-decoration"
+          },
+          {
+            "name": "Kitchen Accessories",
+            "value": "kitchen-accessories"
+          },
+          {
+            "name": "Laptops",
+            "value": "laptops"
+          },
+          {
+            "name": "Mens Shirts",
+            "value": "mens-shirts"
+          },
+          {
+            "name": "Mens Shoes",
+            "value": "mens-shoes"
+          },
+          {
+            "name": "Mens Watches",
+            "value": "mens-watches"
+          },
+          {
+            "name": "Mobile Accessories",
+            "value": "mobile-accessories"
+          },
+          {
+            "name": "Motorcycle",
+            "value": "motorcycle"
+          },
+          {
+            "name": "Skin Care",
+            "value": "skin-care"
+          },
+          {
+            "name": "Smartphones",
+            "value": "smartphones"
+          },
+          {
+            "name": "Sports Accessories",
+            "value": "sports-accessories"
+          },
+          {
+            "name": "Sunglasses",
+            "value": "sunglasses"
+          },
+          {
+            "name": "Tablets",
+            "value": "tablets"
+          },
+          {
+            "name": "Tops",
+            "value": "tops"
+          },
+          {
+            "name": "Vehicle",
+            "value": "vehicle"
+          },
+          {
+            "name": "Womens Bags",
+            "value": "womens-bags"
+          },
+          {
+            "name": "Womens Dresses",
+            "value": "womens-dresses"
+          },
+          {
+            "name": "Womens Jewellery",
+            "value": "womens-jewellery"
+          },
+          {
+            "name": "Womens Shoes",
+            "value": "womens-shoes"
+          },
+          {
+            "name": "Womens Watches",
+            "value": "womens-watches"
+          }
+        ]
+      },
+      {
+        "component": "number",
+        "name": "limit",
+        "label": "Number of products",
+        "description": "1 to 30",
+        "valueType": "number",
+        "value": 8,
+        "validation": {
+          "numberMin": 1,
+          "numberMax": 30
+        }
+      }
+    ]
   }
 ]
