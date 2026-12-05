@@ -4,7 +4,15 @@
 }
 
 .hero {
+  /* the text sits on the image, not on the section background, so it does not follow the
+     section's colour tokens (a dark section re-declares --background-color to near-black) */
+  --hero-text-color: white;
+
   position: relative;
+
+  /* own stacking context: the picture's z-index: -1 then puts it behind the hero's text only,
+     not behind the whole page, where a section background (dark, highlight) would cover it */
+  isolation: isolate;
   padding: 40px 24px;
   min-height: 300px;
 }
@@ -13,7 +21,7 @@
   max-width: 1200px;
   margin-left: auto;
   margin-right: auto;
-  color: var(--background-color);
+  color: var(--hero-text-color);
 }
 
 .hero picture {
