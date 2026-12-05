@@ -19,7 +19,7 @@ where the analogy breaks, and ends with a practice exercise.
 | 1 | First block and content modeling | ✅ Done (one test open) | Callout block, cheatsheet |
 | 2 | Container blocks and variants | ✅ Done | Accordion block, `isInEditor()` |
 | 3 | Styling and performance | ✅ Done (2 lessons deferred) | Tuned fallback fonts, section styles, hero images |
-| 4 | External API with loading states | ⬜ To do | |
+| 4 | External API with loading states | 🟡 In progress (authoring check open) | Product List block (DummyJSON) |
 | 5 | Pagination and URL state | ⬜ To do | |
 | 6 | Detail pages | ⬜ To do | |
 | 7 | Query index | ⬜ To do | |
@@ -253,6 +253,13 @@ API quota was used up)
   Editor (same as rows in module 2).
 - A block without JS still gets `blocks/<name>/<name>.js` requested: the boilerplate keeps
   an empty file so it loads instead of 404ing.
+- *Hero in a Dark or Highlight section* (found later, fixed in `hero.css`, test cases in
+  `drafts/section-styles.html`): the image and heading disappeared. `z-index: -1` sends an
+  element behind its nearest stacking context; `.hero` wasn't one, so the picture went behind
+  the section's background colour. `isolation: isolate` makes the hero its own stacking
+  context. The heading used `--background-color` as "white", and Dark re-declares that token:
+  re-theming through tokens only works when a token means what the block uses it for, so
+  text on an image gets its own `--hero-text-color`.
 
 **Deferred** (authoring lessons, documented, not fixed)
 - *Heading order:* the callout title is `h2` and its subtitle `h4`, skipping `h3`
@@ -266,6 +273,54 @@ API quota was used up)
 ## Module 4: External API with loading states
 
 **Goal:** a block that fetches data client-side, with skeleton loading, error and empty states.
+
+**Built**
+- **Product List** block (`blocks/product-list/`): products from `dummyjson.com/products`
+  (or `/products/category/<category>`), asking only for the fields the card shows (`select`).
+  - Model: a **key-value** block with two settings, Category (select of the 24 DummyJSON
+    categories, or all) and Number of products (1–30, default 8), read by name with
+    `readBlockConfig()`. Added to the section filter.
+  - States in `data-state` on the block: `loading` (placeholder cards, `aria-busy`),
+    `loaded`, `empty` ("No products found.") and `error` (message and a "Try again" button).
+    A `role="status"` live region announces each state to screen readers.
+  - Product titles take the heading level below the closest heading before the block (h2 when
+    there is none): the module 3 heading-order lesson, applied in code.
+- Test page: `drafts/product-list.html` (default, category, empty, dark section).
+
+**Findings**
+- `loadBlock()` awaits `decorate()`, and sections load one after another. A `decorate()` that
+  awaited the API would hold back every section below it, and LCP if the block is in the first
+  section. So `decorate()` draws the placeholders synchronously and starts the fetch without
+  awaiting it. React analogy: render the loading UI, fetch in an effect; the difference is that
+  here *not* awaiting is a deliberate choice, because the page loader would wait.
+- Placeholders only prevent layout shift if they are exactly as tall as the result. Same
+  elements and classes as a real card, and every text line has a fixed height (`2lh` for the
+  title, `1lh` for the others, cut with `overflow: hidden`): measured 661 px loading and loaded.
+  The bars are backgrounds drawn inside those lines, so they add no height of their own.
+  Shifts can still happen when the API returns fewer products than placeholders, or on
+  error / empty (the message is shorter than the grid).
+- `fetch()` only rejects on network failure. A 404 or 500 resolves, so check `response.ok`;
+  `AbortSignal.timeout()` turns a hanging request into an error too. An unknown category is
+  `200` with `products: []`: that is the empty state, not an error.
+- API data is untrusted input: text goes in with `textContent`, never `innerHTML`, and image
+  URLs are accepted only if they are `https:`.
+- External images don't go through the media bus, so `createOptimizedPicture` can't resize
+  them (no `width` / `format` parameters). DummyJSON thumbnails are already small (300 × 300
+  WebP, ~10 KB): plain `<img>` with `width` / `height`, `loading="lazy"`.
+- A `.button` sets `display: inline-flex`, which beats the browser's `[hidden] { display: none }`:
+  a hidden button stays visible unless the block's CSS restores `[hidden]`.
+- The key-value rows can be replaced freely: the settings are edited in the properties panel
+  and the instrumentation is on the block element, so no `moveInstrumentation()`.
+- CORS: DummyJSON echoes the request origin in `access-control-allow-origin`, so it works from
+  `localhost`, `aem.page` and `aem.live`. The CSP in `head.html` restricts scripts only, not
+  `fetch` or images.
+- Testing states without changing the code: block `dummyjson.com` in DevTools (Network →
+  Block request domain) for the error state, throttle to "Slow 3G" to watch the placeholders.
+
+**Open**
+- Add the block in the Universal Editor, *Publish → Preview*, and compare the `.plain.html`
+  with the predicted key-value markup, including what an empty Category renders (an empty
+  value or no row).
 
 ## Module 5: Pagination and URL state
 
