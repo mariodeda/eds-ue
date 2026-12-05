@@ -108,7 +108,7 @@ Start with a letter; then only letters, digits, `_`, `-`, `:`; **at most one `_`
 | `boolean` | boolean | 🧪 **not documented** as a plain field inside blocks. As `classes_<name>` on a block: `true` adds the `<name>` class ✅. As `classes_<name>` on a container item: `<name>` is added to the item's option cell ✅ (see 6c). In the page model: `<meta content="true">` (seen on this project ✅) |
 | `number`, `date-time` | number / date | plain text 🧪 (check the exact format) |
 | `tab` | — | nothing; it only groups fields into tabs in the properties panel ✅ |
-| `container` with `multi: true` | nested items | multi-field rendering; **off by default** for xwalk, needs a config flag ✅. Ask before using it. |
+| `container` with `multi: true` | nested items | multi-field rendering; **off by default** for xwalk, needs a config flag ✅. **This repo turns it on** in `xwalk.json` (`multi-field.enabled: true`). |
 
 Other component types exist (`aem-content-fragment`, `aem-experience-fragment`, `checkbox-group`, `radio-group`, and a multi-line text field). Check the Adobe field-types page in [Sources](#sources) before relying on how they render.
 

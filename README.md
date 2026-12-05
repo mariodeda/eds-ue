@@ -1,5 +1,12 @@
-# Your Project's Title...
-Your project's description...
+# eds-ue
+
+A practice site for AEM Edge Delivery Services with Universal Editor (xwalk) authoring, built
+on the [aem-boilerplate-xwalk](https://github.com/adobe-rnd/aem-boilerplate-xwalk) and worked
+through as a learning plan.
+
+- **Set up and run it locally:** [docs/local-setup.md](docs/local-setup.md)
+- **Learning plan and findings:** [docs/learning-plan.md](docs/learning-plan.md)
+- **Content modeling cheatsheet:** [docs/content-modeling-cheatsheet.md](docs/content-modeling-cheatsheet.md) ([PDF](docs/content-modeling-cheatsheet.pdf))
 
 ## Environments
 - Preview: https://main--eds-ue--mariodeda.aem.page/
@@ -22,7 +29,17 @@ Before using the aem-boilerplate, we recommend you to go through the documentati
 
 ```sh
 npm i
+npm install -g @adobe/aem-cli
 ```
+
+## Local development
+
+```sh
+aem up --no-open --forward-browser-logs
+```
+
+Opens nothing, serves `http://localhost:3000`. Full details, the Universal Editor workflow and
+troubleshooting: [docs/local-setup.md](docs/local-setup.md).
 
 ## Linting
 

@@ -8,8 +8,8 @@ built on this repository. Each module ships real code to `main`, is verified on
 module maps EDS ideas to their AEM (HTL, Sling, JCR, dialogs) and React equivalents, says
 where the analogy breaks, and ends with a practice exercise.
 
-**Companion docs:** [Content modeling cheatsheet](content-modeling-cheatsheet.md)
-(also as [PDF](content-modeling-cheatsheet.pdf)).
+**Companion docs:** [Local setup](local-setup.md) ·
+[Content modeling cheatsheet](content-modeling-cheatsheet.md) (also as [PDF](content-modeling-cheatsheet.pdf)).
 
 ## Progress
 
