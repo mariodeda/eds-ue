@@ -23,6 +23,9 @@ const FIELDS = 'title,brand,price,rating,thumbnail';
 const DEFAULT_LIMIT = 8;
 const MAX_LIMIT = 30;
 const TIMEOUT_MS = 8000;
+// product titles are API data, so the block picks their element: a fixed h3, predictable for
+// authors, who place an h2 above the list when the page needs one
+const TITLE_TAG = 'h3';
 
 const price = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
@@ -39,22 +42,6 @@ function getSettings(block) {
     category,
     limit: Number.isInteger(limit) ? Math.min(Math.max(limit, 1), MAX_LIMIT) : DEFAULT_LIMIT,
   };
-}
-
-/**
- * Picks the heading level for the product titles: one below the closest heading before the
- * block on the page, so the outline never skips a level (h2 when there is none).
- * @param {Element} block
- * @returns {number}
- */
-function headingLevel(block) {
-  const scope = block.closest('main') || document;
-  // document order; headings inside other product lists are item titles, not the outline
-  const nodes = [...scope.querySelectorAll('h1, h2, h3, h4, h5, h6, .product-list')]
-    .filter((node) => node === block || !node.closest('.product-list'));
-  const previous = nodes.slice(0, nodes.indexOf(block)).reverse()
-    .find((node) => /^H[1-6]$/.test(node.tagName));
-  return previous ? Math.min(Number(previous.tagName[1]) + 1, 6) : 2;
 }
 
 /**
@@ -114,9 +101,8 @@ function renderSkeletonItem() {
 /**
  * Builds a product card.
  * @param {object} product a DummyJSON product (only the FIELDS above)
- * @param {number} level the heading level for the title
  */
-function renderProduct(product, level) {
+function renderProduct(product) {
   const item = createElement('li', 'product-list-item');
 
   const image = createElement('div', 'product-list-image');
@@ -145,7 +131,7 @@ function renderProduct(product, level) {
 
   item.append(
     image,
-    createElement(`h${level}`, 'product-list-title', product.title || 'Untitled product'),
+    createElement(TITLE_TAG, 'product-list-title', product.title || 'Untitled product'),
     createElement('p', 'product-list-brand', product.brand || ''),
     meta,
   );
@@ -157,9 +143,7 @@ function renderProduct(product, level) {
  * The state lives in data-state on the block; the CSS styles each state from it.
  */
 async function load(block, settings, ui) {
-  const {
-    status, list, retry, level,
-  } = ui;
+  const { status, list, retry } = ui;
 
   block.dataset.state = 'loading';
   block.setAttribute('aria-busy', 'true');
@@ -172,7 +156,7 @@ async function load(block, settings, ui) {
   try {
     const products = await fetchProducts(settings);
     if (products.length) {
-      list.replaceChildren(...products.map((product) => renderProduct(product, level)));
+      list.replaceChildren(...products.map(renderProduct));
       block.dataset.state = 'loaded';
       status.textContent = `${products.length} products`;
     } else {
@@ -210,9 +194,7 @@ export default function decorate(block) {
   retry.type = 'button';
   retry.hidden = true;
 
-  const ui = {
-    status, list, retry, level: headingLevel(block),
-  };
+  const ui = { status, list, retry };
   block.replaceChildren(status, list, retry);
   retry.addEventListener('click', () => load(block, settings, ui));
 

@@ -19,7 +19,7 @@ where the analogy breaks, and ends with a practice exercise.
 | 1 | First block and content modeling | ✅ Done (one test open) | Callout block, cheatsheet |
 | 2 | Container blocks and variants | ✅ Done | Accordion block, `isInEditor()` |
 | 3 | Styling and performance | ✅ Done (2 lessons deferred) | Tuned fallback fonts, section styles, hero images |
-| 4 | External API with loading states | 🟡 In progress (authoring check open) | Product List block (DummyJSON) |
+| 4 | External API with loading states | ✅ Done | Product List block (DummyJSON) |
 | 5 | Pagination and URL state | ⬜ To do | |
 | 6 | Detail pages | ⬜ To do | |
 | 7 | Query index | ⬜ To do | |
@@ -283,8 +283,8 @@ API quota was used up)
   - States in `data-state` on the block: `loading` (placeholder cards, `aria-busy`),
     `loaded`, `empty` ("No products found.") and `error` (message and a "Try again" button).
     A `role="status"` live region announces each state to screen readers.
-  - Product titles take the heading level below the closest heading before the block (h2 when
-    there is none): the module 3 heading-order lesson, applied in code.
+  - Product titles are a fixed `h3`. The author owns the outline by placing an `h2` above the
+    list (see the finding under *Verified* for why the level is not derived).
 - Test page: `drafts/product-list.html` (default, category, empty, dark section).
 
 **Findings**
@@ -317,10 +317,21 @@ API quota was used up)
 - Testing states without changing the code: block `dummyjson.com` in DevTools (Network →
   Block request domain) for the error state, throttle to "Slow 3G" to watch the placeholders.
 
-**Open**
-- Add the block in the Universal Editor, *Publish → Preview*, and compare the `.plain.html`
-  with the predicted key-value markup, including what an empty Category renders (an empty
-  value or no row).
+**Verified** on aem.page (home page, Category left on All, Number of products 20):
+- The markup is the predicted key-value table, and **an empty setting renders no row at all**:
+  `<div class="product-list"><div><div>limit</div><div>20</div></div></div>`. In the
+  Markdown it is a two-column table under the block name. The JS defaults cover both cases.
+- *Deriving the heading level was over-engineering, removed.* The first version made the
+  titles one level below the closest heading before the block. On the real page that heading
+  was the callout's h4 subtitle, so the products became h5; patching the rule ("ignore
+  headings in blocks, except h1") only added more rules. The level depended on whatever sat
+  above the block, which authors can't see or control in the Universal Editor, and block
+  code shouldn't interpret the page around it. Now a fixed `h3`: predictable, and the author
+  owns the outline with the heading they place above the list. If a page needs another level,
+  add a "Title level" setting like the callout's: safe for existing blocks, which have no row
+  for it and keep the default.
+  Same lesson as module 2: a rule that works on a draft page can fail on the real page.
+  And in EDS, when in doubt, keep the block simple and leave structure to the author.
 
 ## Module 5: Pagination and URL state
 
