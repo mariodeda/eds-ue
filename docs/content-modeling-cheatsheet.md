@@ -183,7 +183,7 @@ Only `rows`, `columns`, `classes` / `classes_*` are allowed; cells hold default 
 Fields render as a `section-metadata` block. `decorateSections()` turns `style` into **section classes** and everything else into `data-*` attributes, then removes the block. ✅
 
 ### g) Page model → `<head>`
-Fields become `<meta name="<field>" content="…">`; read them with `getMetadata('<field>')`. Use the `page-metadata` model, or `<template>-metadata` for per-template fields. ✅
+Fields become `<meta name="<field>" content="…">`; read them with `getMetadata('<field>')`. Use the `page-metadata` model, or `<template>-metadata` for per-template fields. ✅ The editor picks the model from the page's `template` value, so a `template` select needs one model per option (share the fields with a `"..."` reference), or the page loses its properties panel. ✅
 
 ---
 

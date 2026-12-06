@@ -22,7 +22,7 @@ where the analogy breaks, and ends with a practice exercise.
 | 3 | Styling and performance | ✅ Done (2 lessons deferred) | Tuned fallback fonts, section styles, hero images |
 | 4 | External API with loading states | ✅ Done | Product List block (DummyJSON) |
 | 5 | Pagination and URL state | ✅ Done | Product Browser block (Preact + Signals + htm), page-wide required-field check, Field Lab |
-| 6 | Detail pages | 🟡 Step 1 built, editor check open | Product Detail block, list → detail links |
+| 6 | Detail pages | 🟡 Step 1 done, JSON2HTML next | Product Detail block, list → detail links, page templates |
 | 7 | Query index | ⬜ To do | |
 | 8 | Authentication (DummyJSON) | ⬜ To do | |
 | 9 | Gated /profile | ⬜ To do | |
@@ -785,17 +785,77 @@ except EDS generates on preview, not at build.
   (`/libs/core/franklin/templates/page`). The same request from the author's own session,
   with a CSRF token from `/libs/granite/csrf/token.json`, creates the page.
 
-### To verify in the editor
+### Page templates: which blocks a page allows
 
-- [ ] Product Detail is in the section's Add menu; a new block gets the template's labels and
-  no warning box; emptying a label shows it in the required-field box.
-- [ ] With no id, the canvas previews product 1 with the editor note; the note is hidden in
-  preview mode.
-- [ ] The Detail page picker (`aem-content`) on Product List / Product Browser: what the row
-  holds (a `/content/...` path or a link) and that the card links work on the canvas.
-- [ ] Preview (aem.page, **not** Live) of `/products` and `/products/product`: the links
-  point to `/products/product?id=…`, and `?id=12`, `?id=99999` and no id behave as locally.
-- [ ] PageSpeed Insights on `/products/product?id=12`.
+AEM's editable templates (structure, policies, locked components) don't exist in EDS. What the
+Universal Editor offers in its Add menu comes from **filters** (`component-filters.json`),
+and those are global: `main` lists the section types, `section` the blocks, container blocks
+their items. Built here: a per-page-type restriction on top of them.
+
+- **"Page template"** select in page properties (`template`): *CMS Page* (`cms-page`, the
+  default) or *Product Page* (`product-page`). It renders as `<meta name="template">`, so
+  `aem.js` adds it as a class on `<body>`.
+- **Two section filters** in `models/_section.json`: `section` (CMS pages: every block except
+  Product Detail) and `product-page-section` (text, title, image, button, Product Detail).
+- **`scripts/template-filters.js`** (editor only, run from `editor-support.js` on load and
+  after each applied change): on a product page it swaps each section's
+  `data-aue-filter="section"` to `product-page-section`.
+- **Three page models with one field list.** The editor picks the page-properties model from
+  the template value: `<template>-metadata`. A page set to `product-page` is rendered with
+  `data-aue-model="product-page-metadata"`, so `page-metadata`, `cms-page-metadata` and
+  `product-page-metadata` all exist, sharing `models/_page.json#/fields` through a
+  `"..."` reference (merge-json-cli resolves references inside a model's `fields` too).
+  Without that model, switching the template would leave the page with no properties.
+
+Verified in the editor ✅ (`/content/aem-eds-test/products/product`):
+- Opening page properties on a new page stores the default: `template: cms-page`.
+- On a CMS page the Add menu has 14 entries (4 default content, 10 blocks), no Product Detail.
+- Switching to Product Page reloads the canvas: the meta, the body class `product-page`,
+  `data-aue-model="product-page-metadata"` on `<body>` and the panel still shows every field.
+- On the product page the Add menu has exactly 5 entries: Text, Title, Image, Button,
+  Product Detail. **The editor reads `data-aue-filter` from the live DOM**, so a value set by
+  editor-only code is honoured.
+- It survives edits: after adding a block and editing a button (sections re-rendered), the
+  filter is still `product-page-section` and the menu still has 5 entries.
+
+Limits: guidance, not enforcement. A block added before the template changed, a copied page
+or an import still renders. Adobe's "Authoring Governance" example
+(adobe-rnd/aem-boilerplate-xwalk#81) uses the same attribute trick to restrict editing by
+path and user group (an empty filter, `data-aue-*` removed from what a user may not edit).
+
+| AEM | EDS + Universal Editor |
+|---|---|
+| Template policy: allowed components | Filters, global by default |
+| Policies per template | `data-aue-filter` swapped per page type in editor-only code |
+| Locked structure | Remove `data-aue-*` attributes (example PR #81) |
+| Page properties per template | `<template>-metadata` models |
+| Initial content | A block definition's `template` defaults; whole-page initial content not checked |
+
+### Verified in the editor and on aem.page
+
+- [x] Product Detail is in the product page's Add menu (and only there); a new block gets
+  the template's labels and no warning box.
+- [x] With no id, the canvas previews product 1 with the editor note; the head is untouched
+  (title stays "Product", no robots meta).
+- [x] Detail page (`aem-content`): typing the path works. In the editor the row is
+  `<a href="/content/aem-eds-test/products/product.html">…</a>` and the cards link to
+  `/content/…/product.html?id=1` (right on the author). On aem.page the href is mapped to
+  `/products/product`; the link text keeps the `/content/…` path, unused by the block.
+- [x] Preview (aem.page) of `/products` and `/products/product`: 12 card links to
+  `/products/product?id=…`; clicking card 2 opens "Eyeshadow Palette with Mirror" with title,
+  canonical `?id=2`, back link `/products`, body class `product-page`, no editor note;
+  `?id=99999` and no id → not found + noindex. The template page's delivered HTML is the
+  predicted key-value table after a `<p><a href="/products">` back link.
+- [ ] PageSpeed Insights on `/products/product?id=12`: the keyless API answered 429 (daily
+  quota). Run it from the web page.
+
+Practical notes:
+- Open the editor through the author host,
+  `https://author-…/ui#/@<org>/aem/universal-editor/canvas/<host>/<page>.html`. The
+  `experience.adobe.com/#/@<org>/aem/editor/canvas/…` form showed a blocked canvas and
+  "Couldn't connect to the page" while signed in.
+- New components are appended at the end of the selected container. The content tree
+  reorders by drag and drop only (no move up/down), so add in the order you need.
 
 ### Next: step 2, JSON2HTML
 

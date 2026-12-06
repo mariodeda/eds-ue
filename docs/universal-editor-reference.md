@@ -432,6 +432,15 @@ tree doesn't show.
   B's Entries (stored `entries: { item0: { jcr:primaryType } }`) it kept listing
   `Required Types B › Entries`.
 
+**Page templates** (`scripts/template-filters.js`, the second worked example): the Add menu
+comes from the `data-aue-filter` attribute in the canvas, read from the live DOM ✅. Editor-only
+code can swap it per page type, e.g. `section` → `product-page-section` when
+`getMetadata('template')` is `product-page`, and must re-apply it after each applied change
+(re-rendered sections come back with the default) ✅. The page-properties model follows the
+template too: a page with `template: product-page` is rendered with
+`data-aue-model="product-page-metadata"` ✅ (📄 `<template>-metadata`), so every template value
+needs its model. Details and the AEM comparison: `docs/learning-plan.md`, module 6.
+
 ## 8. Content modeling consequences
 
 - **Content goes in grouped cells or one-field cells; key-value is for configuration** 📄
