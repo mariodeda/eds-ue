@@ -11,6 +11,7 @@ import {
   loadSections,
   loadCSS,
 } from './aem.js';
+import applyTemplateLayout from './template-layout.js';
 
 /**
  * Moves all the attributes from a given elmenet to another given element.
@@ -167,6 +168,8 @@ async function loadEager(doc) {
   decoratePageChrome();
   const main = doc.querySelector('main');
   if (main) {
+    // a page template's authored layout around the page's content (scripts/template-layout.js)
+    await applyTemplateLayout(main);
     decorateMain(main);
     document.body.classList.add('appear');
     await loadSection(main.querySelector('.section'), waitForFirstImage);

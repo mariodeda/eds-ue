@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Template layout slot test</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <!-- a Product Page with content of its own, as JSON2HTML pages will have:
+       its Product Detail rows fill the layout's Product Detail block (a row here wins over the
+       layout's row of the same name), its other content follows the layout -->
+  <meta name="template" content="product-page"/>
+  <script src="/scripts/aem.js" type="module"></script>
+  <script src="/scripts/scripts.js" type="module"></script>
+  <link rel="stylesheet" href="/styles/styles.css"/>
+</head>
+<body>
+  <header></header>
+  <main>
+    <div>
+      <div class="product-detail">
+        <div><div>product-id</div><div>7</div></div>
+        <div><div>details-label</div><div>Specifications (from the page)</div></div>
+      </div>
+    </div>
+    <div>
+      <p>The page's own content: it follows the layout.</p>
+    </div>
+  </main>
+  <footer></footer>
+</body>
+</html>

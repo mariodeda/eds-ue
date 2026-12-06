@@ -13,14 +13,7 @@
  * AEM analogy: the allowed-components policy of an editable template.
  */
 
-import { getMetadata, toClassName } from './aem.js';
-
-/** Per template: canvas filter id → filter id to use instead (ids in component-filters.json). */
-const TEMPLATE_FILTERS = {
-  'product-page': {
-    section: 'product-page-section',
-  },
-};
+import getTemplate from './templates.js';
 
 /**
  * Applies the page template's filters to the canvas. Call it once the page is decorated and
@@ -28,7 +21,8 @@ const TEMPLATE_FILTERS = {
  * default filter. Pages without a template, or with "cms-page", keep the default filters.
  */
 export default function applyTemplateFilters() {
-  const filters = TEMPLATE_FILTERS[toClassName(getMetadata('template'))];
+  // per template: canvas filter id → filter id to use instead (ids in component-filters.json)
+  const filters = getTemplate()?.filters;
   if (!filters) return;
   document.querySelectorAll('main [data-aue-filter], main[data-aue-filter]').forEach((element) => {
     const filter = filters[element.dataset.aueFilter];

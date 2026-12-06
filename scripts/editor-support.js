@@ -10,6 +10,7 @@ import {
 import { decorateRichtext } from './editor-support-rte.js';
 import checkRequiredFields from './authoring.js';
 import applyTemplateFilters from './template-filters.js';
+import applyTemplateLayout from './template-layout.js';
 import { decorateButtons, decorateMain } from './scripts.js';
 
 let promiseChanges$ = Promise.resolve();
@@ -44,6 +45,8 @@ async function applyChanges(event) {
       if (!newMain) return false;
       newMain.style.display = 'none';
       element.insertAdjacentElement('afterend', newMain);
+      // a re-rendered main comes back without the template's layout
+      await applyTemplateLayout(newMain);
       decorateMain(newMain);
       decorateRichtext(newMain);
       await loadSections(newMain);

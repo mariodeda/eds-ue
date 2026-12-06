@@ -1,4 +1,4 @@
-/* Authoring aids (scripts/authoring.js): loaded in the Universal Editor only */
+/* Authoring aids (scripts/authoring.js, scripts/template-layout.js): loaded in the Universal Editor only */
 
 /* fixed colours, so the box reads the same in light, dark and highlight sections */
 .authoring-warning {
@@ -13,10 +13,23 @@
   line-height: 1.4;
 }
 
+/* a page template's layout comes from another page (scripts/template-layout.js) */
+.template-layout-note {
+  margin: 0;
+  border-left: 4px solid #1d4ed8;
+  padding: 8px 12px;
+  background-color: #eff6ff;
+  color: #1e3a8a;
+  font-family: var(--body-font-family);
+  font-size: var(--body-font-size-xs);
+  line-height: 1.4;
+}
+
 /* the editor's Preview mode shows the page as visitors see it: no authoring aids.
    Hidden in Preview rather than shown only in Edit (.adobe-ue-edit), so local drafts,
    which have neither class, still show the box. */
-.adobe-ue-preview .authoring-warning {
+.adobe-ue-preview .authoring-warning,
+.adobe-ue-preview .template-layout-note {
   display: none;
 }
 
