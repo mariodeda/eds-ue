@@ -22,7 +22,7 @@ where the analogy breaks, and ends with a practice exercise.
 | 3 | Styling and performance | ✅ Done (2 lessons deferred) | Tuned fallback fonts, section styles, hero images |
 | 4 | External API with loading states | ✅ Done | Product List block (DummyJSON) |
 | 5 | Pagination and URL state | ✅ Done | Product Browser block (Preact + Signals + htm), page-wide required-field check, Field Lab |
-| 6 | Detail pages | 🟡 Step 1 done, JSON2HTML next | Product Detail block, list → detail links, page templates |
+| 6 | Detail pages | 🟡 Step 1 and template layout done, JSON2HTML next | Product Detail block, list → detail links, page templates with an authored layout |
 | 7 | Query index | ⬜ To do | |
 | 8 | Authentication (DummyJSON) | ⬜ To do | |
 | 9 | Gated /profile | ⬜ To do | |
@@ -721,7 +721,7 @@ application-centric blocks", keeping simple blocks plain.
 | URL | `/products/product?id=12` | `/products/12` (one URL per product) |
 | Where the HTML is made | in the browser: the block fetches the product | at preview time: a Mustache template turns the API's JSON into a page |
 | What a crawler sees | the template page's HTML; the product arrives by JavaScript | the product's own text, title and description in the HTML |
-| Authoring | one page in the Universal Editor: labels, messages, the back link | the template lives in the repo; labels can come from an authored page |
+| Authoring | one layout page in the Universal Editor, `/fragments/product-page`: labels, messages, the back link | the same layout page; the Mustache template in the repo carries only product data |
 | Needs | nothing beyond the block | the configuration service (not `fstab.yaml`) and an admin token to set the overlay |
 
 They combine rather than compete: the same `renderProduct(product, labels)` draws the product
@@ -755,14 +755,16 @@ except EDS generates on preview, not at build.
   stretched over the whole card with `::after` (one link and one tab stop per card) and the
   focus ring is drawn on the card with `:has(:focus-visible)`. Same-origin links stay
   relative, so they work on localhost, aem.page, aem.live and in the editor.
-- The back link ("← All products") is **default content** on the template page, not a block
-  label: authors edit it like any link and can point it anywhere.
+- The back link ("← All products") is **default content**, not a block label: authors edit
+  it like any link and can point it anywhere. Since the template layout (below) it lives on
+  `/fragments/product-page` with the labels.
 - Test pages: `drafts/product-detail.html` (try `?id=12`, `?id=1`, no id, `?id=99999`,
   `?id=abc`), `drafts/product-detail-edge.html` (fixed id beats `?id=`, labels left out), and
   the `detail-page` row in `drafts/product-list.html` and `drafts/product-browser.html`.
 - AEM pages: `/content/aem-eds-test/products` (for the Product Browser) and
-  `/content/aem-eds-test/products/product` (the template), created from the `page` template
-  that the home page uses.
+  `/content/aem-eds-test/products/product` (the `?id=` page), created from the `page` template
+  that the home page uses. Since the template layout, `/products/product` has no content of
+  its own and `/content/aem-eds-test/fragments/product-page` holds the back link and labels.
 
 ### Findings
 
@@ -830,6 +832,74 @@ path and user group (an empty filter, `data-aue-*` removed from what a user may 
 | Locked structure | Remove `data-aue-*` attributes (example PR #81) |
 | Page properties per template | `<template>-metadata` models |
 | Initial content | A block definition's `template` defaults; whole-page initial content not checked |
+| Template structure | A layout page per template (`scripts/template-layout.js`, below) |
+
+### Template layout: one authored page around every product page
+
+Step 2's generated pages (`/products/12`) carry only product data, yet every label must stay
+authorable. Options weighed:
+
+| Option | Labels and layout live on | Verdict |
+|---|---|---|
+| A. Labels only, read from the `?id=` page | `/products/product` | The back link would move into the Mustache template (developer-owned) |
+| A+. The whole `?id=` page as the layout | `/products/product` | Works, but a real product URL doubles as the template, under the overlay's `/products/` path |
+| B. Labels only, on a fragment page | `/fragments/product-labels` | Same limits as A |
+| **B+. A layout page under `/fragments/`** | `/fragments/product-page` | **Built**: a page that is only a template, outside `/products/`, and the home for future templates |
+| Placeholders spreadsheet | `/placeholders.json` | Later, for strings shared across blocks or languages; edited in AEM's sheet editor, not the Universal Editor |
+| Labels in the Mustache template | the repo | Not authorable; a label change means re-previewing every product |
+
+Built:
+- **`scripts/templates.js`**: one config per template value. `product-page` has
+  `layout: '/fragments/product-page'` and the editor filters (`template-filters.js` now reads
+  them from here).
+- **`scripts/template-layout.js`**, run in `loadEager()` before `decorateMain()`: on a page
+  whose template has a layout (and that isn't the layout itself), it fetches
+  `<layout>.plain.html` and puts it in front of the page's content.
+  - **Slots:** a block on the page fills the layout's block of the same name. Its rows are
+    appended, so with `readBlockConfig()` a page row wins over the layout row of the same name.
+    That is where JSON2HTML's product rows will meet the authored labels.
+  - Everything else on the page follows the layout; empty sections are dropped.
+  - If the layout can't be loaded, the page shows its own content (and a console warning).
+  - Eager on purpose: layout and content are decorated and shown together, no layout shift.
+    The cost is one small, cacheable request before LCP.
+- **In the editor** the layout shows read-only: a page's `.plain.html` carries no
+  `data-aue-*` attributes, so nothing in it can be selected. A note at the top (hidden in the
+  editor's preview mode, styled in `styles/authoring.css`) says where it is edited. The page's
+  own sections stay after it, unmerged and editable, with the Product Page filter.
+  `editor-support.js` re-applies the layout when the editor re-renders the whole `main`.
+- **Authored:** `/content/aem-eds-test/fragments/product-page` (a copy of the old template page,
+  `template=product-page`, so its Add menu is the product page's), under a new `fragments`
+  page. `/products/product` keeps `template=product-page` and no content.
+- Test pages: `drafts/template-layout.html?id=12` (a page with no content of its own) and
+  `drafts/template-layout-slot.html` (its Product Detail rows fill the layout's block: product 7,
+  a "Specifications (from the page)" heading; its own section follows the layout).
+
+Verified ✅:
+- Locally: both drafts as described; `/fragments/product-page` itself is not wrapped (one
+  section, not found + noindex without an id); `drafts/product-detail.html`, which has no
+  template, is unchanged.
+- Editor, `/products/product`: note, then the layout (product 1 preview), then the page's own
+  empty section, the only instrumented one, with `data-aue-filter="product-page-section"`.
+- aem.page `/products/product?id=12`: back link, product, labels, one section, body class
+  `product-page`, no note.
+- **One publish updates every product page:** a label changed on the layout page and published
+  to Preview showed on `/products/product?id=5` with no other page touched (then reverted).
+  aem.page serves `.plain.html` with `cache-control: max-age=60`, so a browser that fetched the
+  layout in the last minute shows the old text until then.
+
+Open: crawlers that don't run JavaScript see `/fragments/product-page` as an empty Product
+Detail block; the block's noindex is client-side. A `robots: noindex` for `/fragments/*`
+(bulk metadata) would cover them.
+
+AEM to EDS, for reusable content:
+
+| AEM | EDS |
+|---|---|
+| Editable template structure | A layout page (this section) |
+| Experience Fragment | A page under `/fragments/` and the Fragment block (rendered in the browser) |
+| Content Fragment as a page | The [Content Fragment overlay](https://www.aem.live/developer/content-fragment-overlay): JSON2HTML renders the fragment's JSON at preview, same overlay as step 2 |
+| Content Fragment inside a page | A block fetching a GraphQL persisted query (adobe-rnd/aem-boilerplate-xwalk#76, open example PR); content not in the HTML crawlers fetch |
+| i18n dictionary | Placeholders spreadsheet (`fetchPlaceholders` now lives in the block collection) |
 
 ### Verified in the editor and on aem.page
 
@@ -863,8 +933,9 @@ Needs the site moved from `fstab.yaml` to the configuration service (the overlay
 supported with `fstab.yaml`), then an overlay content source pointing at
 `https://json2html.adobeaem.workers.dev/<org>/<site>/<branch>`, set with an admin
 token. Lookup goes to the overlay first and falls back to the AEM pages. The Mustache
-template, kept in the repo, renders the same block structure the Product Detail block reads
-from rows.
+template, kept in the repo at `/json2html/product.html` (not `/templates/`, a name close to the
+authored templates), renders `<meta name="template" content="product-page">` and a Product
+Detail block with the product's rows; the layout adds the labels and the back link.
 
 ## Module 7: Query index
 

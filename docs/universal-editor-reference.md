@@ -441,6 +441,13 @@ template too: a page with `template: product-page` is rendered with
 `data-aue-model="product-page-metadata"` ✅ (📄 `<template>-metadata`), so every template value
 needs its model. Details and the AEM comparison: `docs/learning-plan.md`, module 6.
 
+**Content from another page shows read-only** ✅: a page's `.plain.html` (fetched from the
+author, e.g. by the Fragment block or `scripts/template-layout.js`) has no `data-aue-resource`,
+so what it renders can't be selected in the canvas; only the host page's own instrumented
+content can. On the author host, a site-relative path such as `/products/product.plain.html`
+resolves to `/content/<site>/products/product.plain.html` ✅, so the same path works in the
+editor and on aem.page.
+
 ## 8. Content modeling consequences
 
 - **Content goes in grouped cells or one-field cells; key-value is for configuration** 📄
