@@ -1,0 +1,87 @@
+{
+  "jcr:primaryType": "cq:PageContent",
+  "jcr:title": "Required-field check",
+  "root": {
+    "section_a": {
+      "model": "section",
+      "name": "Products",
+      "style": [
+        "highlight"
+      ],
+      "product_browser": {
+        "model": "product-browser",
+        "key-value": true,
+        "page-size": 12,
+        "search-label": "Search products",
+        "search-placeholder": "Name, brand…",
+        "category-label": "Category",
+        "category-all": "All categories",
+        "sort-label": "Sort by",
+        "sort-relevance": "Featured",
+        "sort-price-asc": "Price: low to high",
+        "sort-price-desc": "Price: high to low",
+        "sort-rating": "Top rated",
+        "sort-title": "Name: A to Z",
+        "pagination-label": "Pagination",
+        "previous-label": "Previous",
+        "page-label": "Page {page}",
+        "results-message": "{from}–{to} of {count} products",
+        "loading-message": "Loading products…",
+        "empty-message": "No products found.",
+        "error-message": "Products could not be loaded.",
+        "retry-label": "",
+        "rating-label": "Rated {rating} out of 5",
+        "untitled-label": "Untitled product"
+      }
+    },
+    "section_b": {
+      "model": "section",
+      "style": [],
+      "title": {
+        "title": "Default content in an unnamed section",
+        "titleType": "h2"
+      },
+      "accordion": {
+        "model": "accordion",
+        "classes": "boxed",
+        "accordion_item": {
+          "model": "accordion-item",
+          "title": "Filled question",
+          "text": "<p>Filled answer.</p>"
+        },
+        "accordion_item_1": {
+          "model": "accordion-item",
+          "title": "Question with an empty answer",
+          "text": "<p><br></p>"
+        }
+      },
+      "cards": {
+        "model": "cards",
+        "card_0": {
+          "model": "card",
+          "image": "/icons/search.svg",
+          "text": "<p>Complete card</p>"
+        },
+        "card_1": {
+          "model": "card",
+          "text": "<p>Card without an image</p>"
+        },
+        "card_2": {
+          "model": "card",
+          "image": "/icons/search.svg",
+          "text": "<p>&nbsp;</p>"
+        }
+      }
+    },
+    "section_c": {
+      "model": "section",
+      "name": "All filled",
+      "style": [],
+      "callout": {
+        "model": "callout",
+        "classes": "info",
+        "content_title": "Everything required is filled here"
+      }
+    }
+  }
+}

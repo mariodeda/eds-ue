@@ -150,16 +150,23 @@ in the editor.)
 **Publishing content:** in the Universal Editor, *Publish* → **Preview** (to `aem.page`) or
 **Live** (to `aem.live`). Until then, `localhost` and `aem.page` show the previous version.
 
-**Required fields:** mark a field `"required": true` in the model; the editor flags it in
-the panel but still publishes. A key-value block can call `warnMissingFields(block, config)`
-from `scripts/authoring.js` to show the empty required fields in a box on the block (editor
-only), instead of the JS filling in hidden defaults.
+**Required fields:** mark a field `"required": true` in the model; the panel shows an
+asterisk and refuses to save it empty (the old value stays stored), but publishing is never
+blocked, and fields that never had a value stay empty. In the editor,
+`scripts/authoring.js` (run by `editor-support.js`) lists the empty required fields of
+every component in a box on its page, section or block, from the stored content. Blocks
+need no code for it, and none should fill in hidden default texts instead.
 
 **Edit and Preview mode:** the editor sets `adobe-ue-edit` or `adobe-ue-preview` on the
 canvas's `<html>`. Hide authoring aids under `.adobe-ue-preview`.
 
-**Debugging the canvas:** the canvas is an iframe served by the AEM author. In devtools,
-switch the console's context to that iframe before running anything against the page.
+**Debugging the canvas:** the page sits in the innermost of three nested frames, all on
+the author origin: the editor app (`/ui#/…`), a shell frame (`/canvas/…`) and the page
+itself (`/content/<site>/<page>.html`). In devtools, switch the console's context to the
+innermost one before running anything against the page; in the outer two,
+`location.pathname` is `/ui` or `/canvas/…`. From there, the page's stored content is one
+request away: `fetch('/content/<site>/<page>/jcr:content.infinity.json')` (author session,
+property names = model field names, unauthored fields absent).
 
 **Detecting the editor in block code:** use `isInEditor(element)` from `scripts/scripts.js`
 (checks for `data-aue-*` instrumentation). When a block replaces an authored element, move

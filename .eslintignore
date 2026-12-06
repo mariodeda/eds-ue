@@ -1,3 +1,5 @@
 helix-importer-ui
 dompurify.min.js
 *.min.js
+# test fixtures for draft pages (e.g. a copy of the models with extra required fields)
+drafts/**/*.json

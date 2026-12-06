@@ -1,35 +1,81 @@
 /*
- * Authoring aids, for the Universal Editor only. Nothing here runs on aem.page / aem.live.
+ * Required-field check for the Universal Editor. Editor only: scripts/editor-support.js runs
+ * it, and the author instance loads that file only into the editor canvas, never into
+ * aem.page / aem.live.
  *
- * warnMissingFields(block, values): a warning box at the top of a block that lists its
- * required fields left empty. "Required" comes from the block's model
- * ("required": true in _<block>.json), so the model stays the only place that says which
- * fields matter, and the block code holds no fallback texts.
+ * For every component on the page (page, sections, blocks, block items, default content),
+ * it compares the model's required fields ("required": true in the _*.json models) with
+ * what is stored for that component, and lists the empty ones in a box at the top of the
+ * block, section or page they belong to. Blocks need no code for it.
+ *
+ * Why stored values and not the markup: the stored properties carry the model's field
+ * names exactly (no positions, no class-name conversion, grouped and suffixed fields kept
+ * apart), and a field that was never filled is simply absent. The editor refuses to save a
+ * required field empty, so what this finds are fields that never got a value: a field
+ * added to a model after components existed, a component created without a template
+ * default for it, or content written by imports or APIs.
+ *
+ * Sources, both read the way the editor itself reads them:
+ * - models: the <script type="application/vnd.adobe.aue.model+json"> in the page head;
+ * - content: <page>/jcr:content.infinity.json, the whole page in one request (Sling's
+ *   default JSON output on the author, with the author's session). Each instrumented
+ *   element names its node in data-aue-resource ("urn:aemconnection:<path>").
  */
 
-import { loadCSS, toClassName } from './aem.js';
-import { isInEditor } from './scripts.js';
+import { loadCSS } from './aem.js';
 
-const WARNING_CLASS = 'authoring-warning';
+const BOX_CLASS = 'authoring-warning';
+const RESOURCE_PREFIX = 'urn:aemconnection:';
+const CONTENT_NODE = '/jcr:content';
+const SETTLE_POLL_MS = 250;
+const SETTLE_TIMEOUT_MS = 15000;
 
 let modelsRequest;
+let runCount = 0;
 
-/**
- * The component models, as the Universal Editor loads them: from the model script in the
- * page head (the author's copy of component-models.json), else from the code base
- * (local drafts). Fetched once per page.
- */
+/** The component models, from the model script in the head, else from the code base. */
 function fetchModels() {
   const script = document.querySelector('script[type="application/vnd.adobe.aue.model+json"][src]');
   const src = script?.src || `${window.hlx.codeBasePath}/component-models.json`;
   modelsRequest ||= fetch(src)
     .then((response) => (response.ok ? response.json() : []))
     .then((models) => (Array.isArray(models) ? models : []))
-    .catch(() => []); // no models: no warning, the block itself still works
+    .then((models) => new Map(models.map((model) => [model.id, model])))
+    .catch(() => new Map());
   return modelsRequest;
 }
 
-/** The required fields of a model, with the tab each one is on (fields follow their tab). */
+/** The JCR path an element is instrumented with, or null. */
+function pathOf(element) {
+  const resource = element.dataset.aueResource || '';
+  return resource.startsWith(RESOURCE_PREFIX) ? resource.slice(RESOURCE_PREFIX.length) : null;
+}
+
+/** The page's jcr:content path, taken from the first instrumented element that has one. */
+function contentPathOf(elements) {
+  const path = elements.map(pathOf).find((value) => value?.includes(CONTENT_NODE));
+  return path ? path.slice(0, path.indexOf(CONTENT_NODE) + CONTENT_NODE.length) : null;
+}
+
+/**
+ * Everything stored for the page, in one request. Fresh every time (an edit just changed
+ * it). Throws if the answer isn't JSON, e.g. a login page or a "too large" answer.
+ */
+async function fetchContent(contentPath) {
+  const response = await fetch(`${contentPath}.infinity.json`, { cache: 'no-store' });
+  if (!response.ok) throw new Error(`${response.status} for ${contentPath}.infinity.json`);
+  return response.json();
+}
+
+/** The stored node for a JCR path, inside the page's content. */
+function nodeAt(content, contentPath, path) {
+  if (path === contentPath) return content;
+  if (!path?.startsWith(`${contentPath}/`)) return null;
+  return path.slice(contentPath.length + 1).split('/')
+    .reduce((node, name) => (node && typeof node === 'object' ? node[name] : undefined), content);
+}
+
+/** A model's required fields, each with the label of the tab it sits on. */
 function requiredFields(model) {
   let tab = '';
   return (model?.fields || []).flatMap((field) => {
@@ -38,56 +84,160 @@ function requiredFields(model) {
       return [];
     }
     if (!field.required || !field.name) return [];
-    return [{ name: field.name, label: field.label || field.name, tab }];
+    return [{
+      name: field.name, label: field.label || field.name, tab, condition: field.condition,
+    }];
   });
 }
 
-const isEmpty = (value) => (Array.isArray(value)
-  ? !value.length
-  : !String(value ?? '').trim());
+/**
+ * Evaluates a field's condition, a JSON Logic rule over the component's values
+ * (https://jsonlogic.com). Covers the common operators; an unknown one throws, and the
+ * caller then treats the field as shown.
+ */
+function evaluate(rule, values) {
+  if (Array.isArray(rule)) return rule.map((item) => evaluate(item, values));
+  if (!rule || typeof rule !== 'object') return rule;
+  const [operator] = Object.keys(rule);
+  const args = [].concat(rule[operator]);
+  if (operator === 'var') {
+    const [name, fallback = null] = args;
+    return values[evaluate(name, values)] ?? fallback;
+  }
+  if (operator === 'and') return args.every((arg) => evaluate(arg, values));
+  if (operator === 'or') return args.some((arg) => evaluate(arg, values));
+  const [a, b] = args.map((arg) => evaluate(arg, values));
+  switch (operator) {
+    // eslint-disable-next-line eqeqeq -- JSON Logic's == is loose equality
+    case '==': return a == b;
+    case '===': return a === b;
+    // eslint-disable-next-line eqeqeq -- JSON Logic's != is loose inequality
+    case '!=': return a != b;
+    case '!==': return a !== b;
+    case '!': return !a;
+    case '!!': return !!a;
+    case '<': return a < b;
+    case '<=': return a <= b;
+    case '>': return a > b;
+    case '>=': return a >= b;
+    case 'in': return (Array.isArray(b) || typeof b === 'string') && b.includes(a);
+    default: throw new Error(`Unsupported condition operator "${operator}"`);
+  }
+}
+
+/** Whether the properties panel shows a field: no condition, or its condition holds. */
+function isShown(field, values) {
+  if (!field.condition) return true;
+  try {
+    return !!evaluate(field.condition, values);
+  } catch {
+    return true; // can't tell: check the field rather than miss it
+  }
+}
 
 /**
- * The value of a model field. readBlockConfig() runs each key through toClassName(), so a
- * field "imageAlt" arrives as "imagealt": look up the field's name both ways.
+ * Whether a stored value counts as empty: absent, blank text, rich text without text (e.g.
+ * "<p></p>") or a list of empty values. false and 0 are answers, not gaps.
  */
-const valueOf = (values, name) => values[name] ?? values[toClassName(name)];
+function isEmpty(value) {
+  if (value === undefined || value === null) return true;
+  if (Array.isArray(value)) return value.every(isEmpty);
+  if (typeof value !== 'string') return false;
+  if (/<(img|picture|video|iframe)\b/i.test(value)) return false;
+  return !value.replace(/<[^>]*>/g, '').replace(/&nbsp;|\u00a0/g, ' ').trim();
+}
 
-/**
- * In the Universal Editor, shows which required fields of a block are empty, in a box at the
- * top of the block. Call it from decorate() with the values the block read (for a key-value
- * block, readBlockConfig(block)). The editor re-decorates the block after every change, so
- * the box updates, and disappears, as the author fills the fields in.
- * Doesn't block publishing: it is a visual cue.
- * @param {Element} block the decorated block
- * @param {Object<string, *>} values field name → authored value
- */
-export default async function warnMissingFields(block, values) {
-  if (!isInEditor(block)) return;
-  const modelId = block.dataset.aueModel || block.dataset.blockName;
-  const models = await fetchModels();
-  const missing = requiredFields(models.find(({ id }) => id === modelId))
-    .filter(({ name }) => isEmpty(valueOf(values, name)));
+/** Where a component's warnings go: blocks and sections get their own box, the page goes
+ * to <main>, anything else (items, default content) to its block or section. */
+function hostOf(element, main) {
+  if (element === document.body || element === main) return main;
+  if (element.matches('.block, .section')) return element;
+  return element.parentElement.closest('.block') || element.closest('.section') || main;
+}
 
-  block.querySelector(`:scope > .${WARNING_CLASS}`)?.remove();
-  if (!missing.length || !block.isConnected) return;
+/** How to name a component inside its host's box: its label, numbered among its kind. */
+function nameIn(element, host) {
+  if (element === document.body) return 'Page';
+  const { aueModel: model, aueLabel: label } = element.dataset;
+  const same = [...host.querySelectorAll('[data-aue-model]')]
+    .filter((other) => other.dataset.aueModel === model);
+  const name = label || model;
+  return same.length > 1 ? `${name} ${same.indexOf(element) + 1}` : name;
+}
 
-  await loadCSS(`${window.hlx.codeBasePath}/styles/authoring.css`);
+/** Waits until every section and block is decorated, so a box never becomes a block row. */
+async function settled() {
+  const pending = '.section:not([data-section-status="loaded"]), .block:not([data-block-status="loaded"])';
+  const start = Date.now();
+  while (document.querySelector(pending) && Date.now() - start < SETTLE_TIMEOUT_MS) {
+    // eslint-disable-next-line no-await-in-loop
+    await new Promise((resolve) => { setTimeout(resolve, SETTLE_POLL_MS); });
+  }
+}
 
-  // authoring UI, not page content: built from the model's field labels, as text
+function renderBox(host, entries) {
   const box = document.createElement('div');
-  box.className = WARNING_CLASS;
+  box.className = BOX_CLASS;
   const title = document.createElement('strong');
-  title.textContent = missing.length === 1
+  title.textContent = entries.length === 1
     ? '1 required field is empty'
-    : `${missing.length} required fields are empty`;
+    : `${entries.length} required fields are empty`;
   const hint = document.createElement('p');
-  hint.textContent = 'Fill them in the properties panel. Until then, these texts are missing from the published page:';
+  hint.textContent = entries.length === 1
+    ? 'Fill it in the properties panel. Until then, it is missing from the published page:'
+    : 'Fill them in the properties panel. Until then, these are missing from the published page:';
   const list = document.createElement('ul');
-  list.append(...missing.map(({ label, tab }) => {
+  list.append(...entries.map((entry) => {
     const item = document.createElement('li');
-    item.textContent = tab ? `${tab} › ${label}` : label;
+    item.textContent = entry;
     return item;
   }));
   box.append(title, hint, list);
-  block.prepend(box);
+  host.prepend(box);
+}
+
+/**
+ * Checks every instrumented component on the page and shows the empty required fields.
+ * Call it once the page is loaded and again after each change the editor applies; a newer
+ * call supersedes a running one.
+ */
+export default async function checkRequiredFields() {
+  runCount += 1;
+  const run = runCount;
+  const main = document.querySelector('main');
+  if (!main || !document.querySelector('[data-aue-resource]')) return;
+
+  try {
+    await settled();
+    const elements = [...document.querySelectorAll('[data-aue-model][data-aue-resource]')];
+    const contentPath = contentPathOf(elements);
+    if (!contentPath) return;
+    const [models, content] = await Promise.all([fetchModels(), fetchContent(contentPath)]);
+    if (run !== runCount) return; // a newer check started meanwhile
+
+    const boxes = new Map(); // host element → entries
+    elements.forEach((element) => {
+      const required = requiredFields(models.get(element.dataset.aueModel));
+      if (!required.length) return;
+      const values = nodeAt(content, contentPath, pathOf(element));
+      if (!values) return; // not stored (yet): nothing reliable to compare
+      const missing = required
+        .filter((field) => isShown(field, values) && isEmpty(values[field.name]));
+      if (!missing.length) return;
+      const host = hostOf(element, main);
+      const prefix = host === element ? '' : nameIn(element, host);
+      const entries = boxes.get(host) || [];
+      missing.forEach(({ label, tab }) => entries.push([prefix, tab, label].filter(Boolean).join(' › ')));
+      boxes.set(host, entries);
+    });
+
+    if (boxes.size) await loadCSS(`${window.hlx.codeBasePath}/styles/authoring.css`);
+    if (run !== runCount) return;
+    document.querySelectorAll(`.${BOX_CLASS}`).forEach((box) => box.remove());
+    boxes.forEach((entries, host) => { if (host.isConnected) renderBox(host, entries); });
+  } catch (error) {
+    // an authoring aid: never break the editor over it
+    // eslint-disable-next-line no-console
+    console.warn('Required-field check skipped:', error.message);
+  }
 }

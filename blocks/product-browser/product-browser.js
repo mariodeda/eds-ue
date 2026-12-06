@@ -7,8 +7,9 @@
  * Authored structure (see _product-browser.json): a key-value block, one row per setting or
  * label, read by name with readBlockConfig(). Every visible or announced text that doesn't
  * come from the API is authorable, and the model marks the labels required: the block holds no
- * fallback texts. A label left empty has no row; in the Universal Editor a warning box lists
- * it (scripts/authoring.js), on the site that text is simply missing.
+ * fallback texts. A label left empty has no row; in the Universal Editor the page-wide
+ * required-field check lists it (scripts/authoring.js), on the site that text is simply
+ * missing.
  *   <div class="product-browser">
  *     <div><div>page-size</div><div>12</div></div>
  *     <div><div>search-label</div><div>Search products</div></div>
@@ -22,7 +23,6 @@
 
 import { readBlockConfig } from '../../scripts/aem.js';
 import { isInEditor } from '../../scripts/scripts.js';
-import warnMissingFields from '../../scripts/authoring.js';
 import {
   html, render, signal, computed, effect, batch, useRef,
 } from '../../scripts/vendor/preact.min.js';
@@ -75,7 +75,7 @@ function getConfig(block) {
     .map(([key, value]) => [key, value.trim()]));
   const size = Number.parseInt(config['page-size'], 10);
   const pageSize = Number.isInteger(size) ? Math.min(Math.max(size, 1), MAX_PAGE_SIZE) : 0;
-  return { config, labels, pageSize: pageSize || DEFAULT_PAGE_SIZE };
+  return { labels, pageSize: pageSize || DEFAULT_PAGE_SIZE };
 }
 
 /* ---------- URL state ---------- */
@@ -550,7 +550,7 @@ function ProductBrowser({
  * @param {Element} block The block element
  */
 export default function decorate(block) {
-  const { config, labels, pageSize } = getConfig(block);
+  const { labels, pageSize } = getConfig(block);
   // in the Universal Editor the state stays in memory: the editor's frame URL is left alone
   const syncUrl = !isInEditor(block);
   const store = createStore({ labels, pageSize, syncUrl });
@@ -563,8 +563,6 @@ export default function decorate(block) {
   render(html`
     <${ProductBrowser} store=${store} labels=${labels} pageSize=${pageSize} id=${id} block=${block} />
   `, block);
-  // Universal Editor only: list the required labels left empty, at the top of the block
-  warnMissingFields(block, config);
 
   if (!syncUrl) return;
   const onPopState = () => {

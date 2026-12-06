@@ -8,6 +8,7 @@ import {
   loadSections,
 } from './aem.js';
 import { decorateRichtext } from './editor-support-rte.js';
+import checkRequiredFields from './authoring.js';
 import { decorateButtons, decorateMain } from './scripts.js';
 
 let promiseChanges$ = Promise.resolve();
@@ -112,6 +113,8 @@ function attachEventListeners(main) {
     promiseChanges$ = applyChanges(event);
     const applied = await promiseChanges$;
     if (!applied) window.location.reload();
+    // the change may have filled or emptied a required field, or replaced a block
+    else checkRequiredFields();
   }));
 }
 
@@ -124,3 +127,6 @@ decorateRichtext();
 // for new richtext-instrumented elements. this happens for example when using experimentation.
 const observer = new MutationObserver(() => decorateRichtext());
 observer.observe(document, { attributeFilter: ['data-richtext-prop'], subtree: true });
+
+// list the empty required fields of every component (scripts/authoring.js)
+checkRequiredFields();

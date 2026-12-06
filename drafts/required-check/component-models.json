@@ -1,0 +1,760 @@
+[
+  {
+    "id": "page-metadata",
+    "fields": [
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "jcr:title",
+        "label": "Title"
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "jcr:description",
+        "label": "Description",
+        "required": true
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "keywords",
+        "multi": true,
+        "label": "Keywords"
+      },
+      {
+        "component": "boolean",
+        "valueType": "boolean",
+        "name": "hide-header",
+        "label": "Hide header",
+        "description": "Removes the site header and navigation from this page"
+      },
+      {
+        "component": "boolean",
+        "valueType": "boolean",
+        "name": "hide-footer",
+        "label": "Hide footer",
+        "description": "Removes the site footer from this page"
+      }
+    ]
+  },
+  {
+    "id": "image",
+    "fields": [
+      {
+        "component": "reference",
+        "name": "image",
+        "label": "Image",
+        "multi": false
+      },
+      {
+        "component": "text",
+        "name": "imageAlt",
+        "label": "Alt Text"
+      }
+    ]
+  },
+  {
+    "id": "title",
+    "fields": [
+      {
+        "component": "text",
+        "name": "title",
+        "label": "Title"
+      },
+      {
+        "component": "select",
+        "name": "titleType",
+        "label": "Title Type",
+        "options": [
+          {
+            "name": "h1",
+            "value": "h1"
+          },
+          {
+            "name": "h2",
+            "value": "h2"
+          },
+          {
+            "name": "h3",
+            "value": "h3"
+          },
+          {
+            "name": "h4",
+            "value": "h4"
+          },
+          {
+            "name": "h5",
+            "value": "h5"
+          },
+          {
+            "name": "h6",
+            "value": "h6"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "button",
+    "fields": [
+      {
+        "component": "aem-content",
+        "name": "link",
+        "label": "Link"
+      },
+      {
+        "component": "text",
+        "name": "linkText",
+        "label": "Text"
+      },
+      {
+        "component": "text",
+        "name": "linkTitle",
+        "label": "Title"
+      },
+      {
+        "component": "select",
+        "name": "linkType",
+        "label": "Type",
+        "options": [
+          {
+            "name": "default",
+            "value": ""
+          },
+          {
+            "name": "primary",
+            "value": "primary"
+          },
+          {
+            "name": "secondary",
+            "value": "secondary"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "section",
+    "fields": [
+      {
+        "component": "text",
+        "name": "name",
+        "label": "Section Name",
+        "description": "The label shown for this section in the Content Tree",
+        "required": true
+      },
+      {
+        "component": "multiselect",
+        "name": "style",
+        "label": "Style",
+        "options": [
+          {
+            "name": "Highlight",
+            "value": "highlight"
+          },
+          {
+            "name": "Dark",
+            "value": "dark"
+          },
+          {
+            "name": "Narrow",
+            "value": "narrow"
+          }
+        ]
+      },
+      {
+        "component": "aem-content",
+        "name": "cta",
+        "label": "Highlight link",
+        "required": true,
+        "condition": {
+          "in": [
+            "highlight",
+            {
+              "var": "style"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "accordion",
+    "fields": [
+      {
+        "component": "select",
+        "name": "classes",
+        "label": "Style",
+        "valueType": "string",
+        "value": "",
+        "options": [
+          {
+            "name": "Lines",
+            "value": ""
+          },
+          {
+            "name": "Boxed",
+            "value": "boxed"
+          }
+        ]
+      },
+      {
+        "component": "boolean",
+        "name": "classes_single",
+        "label": "One open at a time",
+        "description": "Opening an item closes the others",
+        "valueType": "boolean",
+        "value": false
+      }
+    ]
+  },
+  {
+    "id": "accordion-item",
+    "fields": [
+      {
+        "component": "text",
+        "name": "title",
+        "label": "Question",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "richtext",
+        "name": "text",
+        "label": "Answer",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "boolean",
+        "name": "classes_open",
+        "label": "Open by default",
+        "valueType": "boolean",
+        "value": false
+      }
+    ]
+  },
+  {
+    "id": "callout",
+    "fields": [
+      {
+        "component": "select",
+        "name": "classes",
+        "label": "Tone",
+        "description": "Sets the colour, icon and the label announced to screen readers",
+        "valueType": "string",
+        "value": "info",
+        "options": [
+          {
+            "name": "Info",
+            "value": "info"
+          },
+          {
+            "name": "Success",
+            "value": "success"
+          },
+          {
+            "name": "Warning",
+            "value": "warning"
+          },
+          {
+            "name": "Error",
+            "value": "error"
+          }
+        ]
+      },
+      {
+        "component": "text",
+        "name": "content_title",
+        "label": "Title",
+        "description": "Required: the first heading in the callout is always read as the title",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "select",
+        "name": "content_titleType",
+        "label": "Title level",
+        "valueType": "string",
+        "value": "h3",
+        "options": [
+          {
+            "name": "h2",
+            "value": "h2"
+          },
+          {
+            "name": "h3",
+            "value": "h3"
+          },
+          {
+            "name": "h4",
+            "value": "h4"
+          }
+        ]
+      },
+      {
+        "component": "text",
+        "name": "content_subtitle",
+        "label": "Subtitle",
+        "valueType": "string"
+      },
+      {
+        "component": "select",
+        "name": "content_subtitleType",
+        "label": "Subtitle level",
+        "description": "Pick a level below the title level, e.g. title h3 → subtitle h4",
+        "valueType": "string",
+        "value": "h4",
+        "options": [
+          {
+            "name": "h3",
+            "value": "h3"
+          },
+          {
+            "name": "h4",
+            "value": "h4"
+          },
+          {
+            "name": "h5",
+            "value": "h5"
+          },
+          {
+            "name": "h6",
+            "value": "h6"
+          }
+        ]
+      },
+      {
+        "component": "richtext",
+        "name": "content_text",
+        "label": "Text",
+        "valueType": "string"
+      },
+      {
+        "component": "aem-content",
+        "name": "content_link",
+        "label": "Link"
+      },
+      {
+        "component": "text",
+        "name": "content_linkText",
+        "label": "Link text",
+        "valueType": "string"
+      },
+      {
+        "component": "select",
+        "name": "content_linkType",
+        "label": "Link style",
+        "valueType": "string",
+        "options": [
+          {
+            "name": "Link",
+            "value": ""
+          },
+          {
+            "name": "Primary button",
+            "value": "primary"
+          },
+          {
+            "name": "Secondary button",
+            "value": "secondary"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "card",
+    "fields": [
+      {
+        "component": "reference",
+        "valueType": "string",
+        "name": "image",
+        "label": "Image",
+        "multi": false,
+        "required": true
+      },
+      {
+        "component": "richtext",
+        "name": "text",
+        "value": "",
+        "label": "Text",
+        "valueType": "string",
+        "required": true
+      }
+    ]
+  },
+  {
+    "id": "columns",
+    "fields": [
+      {
+        "component": "text",
+        "valueType": "number",
+        "name": "columns",
+        "value": "",
+        "label": "Columns"
+      },
+      {
+        "component": "text",
+        "valueType": "number",
+        "name": "rows",
+        "value": "",
+        "label": "Rows"
+      }
+    ]
+  },
+  {
+    "id": "fragment",
+    "fields": [
+      {
+        "component": "aem-content",
+        "name": "reference",
+        "label": "Reference"
+      }
+    ]
+  },
+  {
+    "id": "hero",
+    "fields": [
+      {
+        "component": "reference",
+        "valueType": "string",
+        "name": "image",
+        "label": "Image",
+        "multi": false
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "imageAlt",
+        "label": "Alt",
+        "value": ""
+      },
+      {
+        "component": "richtext",
+        "name": "text",
+        "value": "",
+        "label": "Text",
+        "valueType": "string"
+      }
+    ]
+  },
+  {
+    "id": "product-browser",
+    "fields": [
+      {
+        "component": "tab",
+        "name": "tab-settings",
+        "label": "Settings"
+      },
+      {
+        "component": "number",
+        "name": "page-size",
+        "label": "Products per page",
+        "description": "1 to 30",
+        "valueType": "number",
+        "value": 12,
+        "validation": {
+          "numberMin": 1,
+          "numberMax": 30
+        }
+      },
+      {
+        "component": "tab",
+        "name": "tab-filters",
+        "label": "Search and filters"
+      },
+      {
+        "component": "text",
+        "name": "search-label",
+        "label": "Search label",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "search-placeholder",
+        "label": "Search placeholder",
+        "valueType": "string",
+        "description": "Optional. Hint inside the empty search field; the search label stays the field name"
+      },
+      {
+        "component": "text",
+        "name": "category-label",
+        "label": "Category label",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "category-all",
+        "label": "All categories option",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "sort-label",
+        "label": "Sort label",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "sort-relevance",
+        "label": "Sort option: default order",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "sort-price-asc",
+        "label": "Sort option: price ascending",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "sort-price-desc",
+        "label": "Sort option: price descending",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "sort-rating",
+        "label": "Sort option: rating",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "sort-title",
+        "label": "Sort option: name",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "tab",
+        "name": "tab-pagination",
+        "label": "Pagination"
+      },
+      {
+        "component": "text",
+        "name": "pagination-label",
+        "label": "Pagination name",
+        "valueType": "string",
+        "required": true,
+        "description": "Read by screen readers for the page links"
+      },
+      {
+        "component": "text",
+        "name": "previous-label",
+        "label": "Previous link",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "next-label",
+        "label": "Next link",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "page-label",
+        "label": "Page link name",
+        "valueType": "string",
+        "required": true,
+        "description": "Read by screen readers; {page} is the page number"
+      },
+      {
+        "component": "tab",
+        "name": "tab-messages",
+        "label": "Messages"
+      },
+      {
+        "component": "text",
+        "name": "results-message",
+        "label": "Results summary",
+        "valueType": "string",
+        "required": true,
+        "description": "{from} and {to} are the products shown, {count} the total"
+      },
+      {
+        "component": "text",
+        "name": "loading-message",
+        "label": "Loading message",
+        "valueType": "string",
+        "required": true,
+        "description": "Read by screen readers while products load"
+      },
+      {
+        "component": "text",
+        "name": "empty-message",
+        "label": "No results message",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "error-message",
+        "label": "Error message",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "retry-label",
+        "label": "Retry button",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "rating-label",
+        "label": "Rating",
+        "valueType": "string",
+        "required": true,
+        "description": "Read by screen readers; {rating} is the rating"
+      },
+      {
+        "component": "text",
+        "name": "untitled-label",
+        "label": "Fallback product name",
+        "valueType": "string",
+        "required": true,
+        "description": "Shown if a product has no name"
+      }
+    ]
+  },
+  {
+    "id": "product-list",
+    "fields": [
+      {
+        "component": "select",
+        "name": "category",
+        "label": "Category",
+        "description": "Products come from the DummyJSON API; leave on All categories for a mix",
+        "valueType": "string",
+        "value": "",
+        "options": [
+          {
+            "name": "All categories",
+            "value": ""
+          },
+          {
+            "name": "Beauty",
+            "value": "beauty"
+          },
+          {
+            "name": "Fragrances",
+            "value": "fragrances"
+          },
+          {
+            "name": "Furniture",
+            "value": "furniture"
+          },
+          {
+            "name": "Groceries",
+            "value": "groceries"
+          },
+          {
+            "name": "Home Decoration",
+            "value": "home-decoration"
+          },
+          {
+            "name": "Kitchen Accessories",
+            "value": "kitchen-accessories"
+          },
+          {
+            "name": "Laptops",
+            "value": "laptops"
+          },
+          {
+            "name": "Mens Shirts",
+            "value": "mens-shirts"
+          },
+          {
+            "name": "Mens Shoes",
+            "value": "mens-shoes"
+          },
+          {
+            "name": "Mens Watches",
+            "value": "mens-watches"
+          },
+          {
+            "name": "Mobile Accessories",
+            "value": "mobile-accessories"
+          },
+          {
+            "name": "Motorcycle",
+            "value": "motorcycle"
+          },
+          {
+            "name": "Skin Care",
+            "value": "skin-care"
+          },
+          {
+            "name": "Smartphones",
+            "value": "smartphones"
+          },
+          {
+            "name": "Sports Accessories",
+            "value": "sports-accessories"
+          },
+          {
+            "name": "Sunglasses",
+            "value": "sunglasses"
+          },
+          {
+            "name": "Tablets",
+            "value": "tablets"
+          },
+          {
+            "name": "Tops",
+            "value": "tops"
+          },
+          {
+            "name": "Vehicle",
+            "value": "vehicle"
+          },
+          {
+            "name": "Womens Bags",
+            "value": "womens-bags"
+          },
+          {
+            "name": "Womens Dresses",
+            "value": "womens-dresses"
+          },
+          {
+            "name": "Womens Jewellery",
+            "value": "womens-jewellery"
+          },
+          {
+            "name": "Womens Shoes",
+            "value": "womens-shoes"
+          },
+          {
+            "name": "Womens Watches",
+            "value": "womens-watches"
+          }
+        ]
+      },
+      {
+        "component": "number",
+        "name": "limit",
+        "label": "Number of products",
+        "description": "1 to 30",
+        "valueType": "number",
+        "value": 8,
+        "validation": {
+          "numberMin": 1,
+          "numberMax": 30
+        }
+      }
+    ]
+  }
+]

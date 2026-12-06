@@ -356,13 +356,17 @@ application-centric blocks", keeping simple blocks plain.
     blocks start filled in and authors edit real text. Every label except the search
     placeholder is `"required": true`; the JS has **no fallback texts**.
   - Category names come from the API (`/products/categories`), fetched once per page.
-- **Authoring aid** `scripts/authoring.js` (`warnMissingFields(block, values)`, styles in
-  `styles/authoring.css`): in the Universal Editor only, a box at the top of the block lists
-  the required fields left empty, as "Tab › Field". It reads "required" from the model itself
-  (the `component-models.json` the editor loads), so the model is the only list. Any
-  key-value block can call it from `decorate`.
-- Test page: `drafts/product-browser.html`: one block with every label (some customised),
-  and one with simulated editor instrumentation and four labels left empty (the warning box).
+- **Required-field check** `scripts/authoring.js` (`checkRequiredFields()`, styles in
+  `styles/authoring.css`), for **every component**, with no code in any block. In the
+  Universal Editor only (`editor-support.js` runs it; the author loads that file only into
+  the editor), it compares each component's required fields with what is stored for it,
+  and lists the empty ones in a box at the top of the page, section or block they belong
+  to: "Tab › Field" for the component itself, "Card 2 › Image" for an item or default
+  content inside it. It reads "required" from the models the editor loads, and the values
+  from one `<page>/jcr:content.infinity.json` request. It runs once the page is decorated
+  and again after each change the editor applies.
+- Test pages: `drafts/product-browser.html` (every label, some customised; a block in editor
+  mode with labels left out) and `drafts/required-check.html` (the check, with fixtures).
 
 **Findings**
 - *Labels: key-value, not element grouping.* A group renders as one cell with no field names:
@@ -417,21 +421,56 @@ application-centric blocks", keeping simple blocks plain.
   row from defaults in the JS: an author who cleared "Previous" still saw "Previous" on the
   page, the defaults lived in two places (template and JS), and a missing label on a
   non-English site came out in English. Now the model marks labels required and the block
-  has no fallbacks. `required` alone flags the field in the panel but doesn't stop
-  publishing, and blocks created before a field existed have no value, so the editor also
-  shows the warning box on the block. On the site, a missing label leaves out what it would
+  has no fallbacks. `required` stops an author from saving an empty value in the panel,
+  but it can't fill fields that never got one (blocks created before a field existed, or
+  without a template default) and doesn't stop publishing, so the editor also shows the
+  warning box on the block. On the site, a missing label leaves out what it would
   have filled: no `<label>` (the search input then takes the placeholder as `aria-label`),
   no empty message, and no Previous / Next link or retry button without text (an empty link
   is a nameless tab stop). The page size keeps its default in the JS: it's a setting
   checked against 1–30, not text.
 - *The warning box and Preact:* the box is prepended to the block after Preact's first render;
   Preact only diffs the nodes it created, so the box survives re-renders (paging verified).
-  The editor re-decorates the block after each change, so the box updates and disappears once
-  every required field is filled (verified with a simulated re-decoration). It sits in the
-  block's flow (pushes the content down) rather than floating over it: the editor's
-  selection outline still wraps the whole block, and nothing is covered.
-- *Field names vs `readBlockConfig`:* keys go through `toClassName()`, so a field
-  `imageAlt` arrives as `imagealt`. The helper looks each model field up both ways.
+  It sits in the block's flow (pushes the content down) rather than floating over it: the
+  editor's selection outline still wraps the whole block, and nothing is covered.
+- *From a per-block helper to a page-wide check.* The first version,
+  `warnMissingFields(block, values)`, was called by the block with the values it read from
+  its rows. That only works for key-value blocks: other blocks have no field names in the
+  markup (positions only), items and grouped or `classes` fields can't be read that way,
+  and `readBlockConfig` changes names (`imageAlt` → `imagealt`). The stored content has
+  none of those problems (verified below), so the check now reads that instead, for every
+  component, from one place.
+- *How the page-wide check works* (`scripts/authoring.js`):
+  - **Which components:** every element with `data-aue-model` and `data-aue-resource`:
+    `<body>` (page properties), sections, blocks, items, default content.
+  - **Where the warnings go:** a block or section gets its own box; the page's go to the top
+    of `<main>`; an item or default content is listed in its block's box (or its
+    section's), named by its `data-aue-label` and numbered among its kind ("Card 2").
+  - **Empty** means absent, blank, rich text without text (`<p></p>`, `<p><br></p>`,
+    `&nbsp;`) or a list of empty values. `false` and `0` are answers, and rich text with
+    only an image isn't empty.
+  - **Conditions:** a field whose `condition` (JSON Logic) is false is hidden, so it isn't
+    missing. A small evaluator covers `var`, `==`, `===`, `!=`, `!==`, `!`, `!!`,
+    `<`…`>=`, `and`, `or`, `in`; an unknown operator counts as shown (better a warning
+    too many than a gap missed).
+  - **Timing:** `editor-support.js` may run before the blocks are decorated (the author adds
+    it to the page, not our code), so the check waits until every section and block says
+    `loaded`: a box added earlier would be decorated as a block row. It runs again after
+    every change `editor-support.js` applies (the block or section was just replaced, so its
+    box is gone). A newer run supersedes an older one still waiting for its fetch.
+  - **Safety:** it never throws into the editor; if the content can't be read (login page,
+    "too large", offline) it logs a warning and shows nothing.
+- *Testing the check locally:* `drafts/required-check.html` mimics the editor page: editor
+  instrumentation, the model script in the head (pointing to a fixture copy of the models
+  with extra required fields, one with a `condition`), `editor-support.js` loaded by the
+  page, and a small `fetch` stand-in that answers the `jcr:content.infinity.json` request
+  from `drafts/required-check/content.json`. Verified: the six expected boxes (page,
+  conditional section field, absent and `""` labels, unnamed section, `<p><br></p>` answer,
+  missing card image, `&nbsp;` card text), no box where everything is filled or the
+  condition hides the field, entries disappearing when the fixture is filled in, only the
+  newer of two quick runs rendering, and the box returning on a replaced block. Fixture
+  JSON in `drafts/` is excluded from ESLint (`.eslintignore`): the xwalk rules would lint
+  the models copy without its definitions.
 - *Universal Editor facts* (from the AEMCoder agent, checked against aem.live, Adobe's
   Universal Editor field-types and events references and the xwalk boilerplate source;
   **?** = not in those sources, to verify in the editor):
@@ -439,6 +478,7 @@ application-centric blocks", keeping simple blocks plain.
     `validation.customErrorMsg` replaces its message. It does **not** block *Publish →
     Preview / Live*: Adobe's list of the checks that run before publishing doesn't include
     it. Documented on text, number, multiselect and date-time fields; other types **?**.
+    (Tested below: it does block **saving** an empty value.)
   - A field added to a model later leaves **existing components empty**. The definition
     `template` is written once, when a component is created. A model field's `value` is the
     form's default: if nothing is set, the editor saves that value, so what authors see is
@@ -465,9 +505,57 @@ application-centric blocks", keeping simple blocks plain.
     editor-only script into `editor-support.js`. So reading a component's stored properties
     with `<path>.json` (Sling's default GET servlet, a GET, no CSRF token) should work. It's
     Sling behaviour, not a supported API, and fields never authored are simply absent.
-  - Still **?**: the exact `src` of the model script in the head, `window.hlx.codeBasePath`
-    in the editor, whether an empty key-value field renders a row in the editor, how
+  - Still **?**: whether an empty key-value field renders a row in the editor, how
     `required` behaves on a field hidden by `condition`.
+- *Verified in the editor canvas (2026-12-06, page `/content/aem-eds-test/index`):*
+  - **Three nested frames.** The editor app (`/ui#/…`) holds a shell frame (`/canvas/…`),
+    which holds the page itself ("Editable app frame", `/content/aem-eds-test/index.html`).
+    All three are on the author origin. Code run in the outer two builds wrong URLs
+    (`location.pathname` is `/ui` there): a request then returns the editor's HTML with
+    status 200, which is why the first try failed with `Unexpected token '<'`.
+  - **Model script:** the head has `application/vnd.adobe.aue.model+json` →
+    `/content/aem-eds-test.resource/component-models.json` (also component-definition and
+    component-filters, and the `urn:adobe:aue:system:aemconnection` meta). That copy was
+    current right after the push (20 required fields in `product-browser`).
+  - **`window.hlx.codeBasePath`** is `/content/aem-eds-test.resource`: in the editor, code
+    and the component JSON are served by the author under `<site>.resource`, so the
+    fallback in `authoring.js` points at the same file.
+  - `<html class="adobe-ue-edit">` in Edit mode, as documented.
+  - **`data-aue-model`** is on `<body>` (`page-metadata`), every section (`section`),
+    every block, every container item (`card`, `accordion-item`) and default content
+    (`title`, with `data-aue-type="text"`).
+  - **Stored content, one request:** `/content/aem-eds-test/index/jcr:content.infinity.json`
+    returns the whole page (16.8 KB) with the author's session: page properties, then
+    `root` → sections → blocks → items, nested as in the content tree. `.1.json` returns
+    one level. The same paths are in `data-aue-resource` (`urn:aemconnection:<path>`).
+  - **Property names are the model's field names, exactly:** `content_title`,
+    `content_titleType`, `classes`, `classes_single`, `page-size`, … No `toClassName`,
+    no positions, groups and suffixes kept apart. Types are kept (`page-size: 12`,
+    `classes_single: true`). A field never authored is **absent** (the hero has no
+    `imageAlt`).
+  - Each node also stores its `model` id and, when saved through the editor, a
+    `modelFields` snapshot (`"page-size@number"`, …). Nodes created from a template and
+    never edited (the cards) have no `modelFields`, so the model JSON stays the reference.
+  - Default content (`title`) has no `model` property in the JCR; its model comes from
+    `data-aue-model` in the page.
+- *Clearing a required field, tested in the editor (2026-12-06):* in the Product Browser's
+  Pagination tab, every required field shows an asterisk. Clearing "Next link" and leaving
+  the field turns it red with "Please fill out this field", and the tab title gets a
+  warning icon (the tabs collapse into a menu). **The empty value is never saved:** the
+  stored `next-label` stayed `"Next"`, the node's `jcr:lastModified` didn't change, and the
+  canvas kept showing "Next". The editor keeps the invalid field in the panel (even after
+  the canvas reloads) until it gets a value; typing "Next" back saved nothing either,
+  because nothing had changed.
+  - So an author can't *blank out* a required field through the panel. The risk is the
+    opposite: they believe it's cleared while the old text stays on the page.
+  - Empty required fields come from elsewhere: a required field added to a model after
+    components exist, a component created without a template default for it, and content
+    written by other routes (imports, APIs, copies). That's what the warning box and the
+    generic check are for. They still treat `""`, whitespace, empty lists and empty
+    richtext as missing, in case another route stores an empty value.
+  - Publishing wasn't tested: with nothing changed, it would have tested nothing.
+  - Not tested: what the editor renders for a key-value field that is really empty in the
+    JCR (the "added later" case).
 - *`condition`* (on a model field): a [JSON Logic](https://jsonlogic.com) rule on the
   component's other values, e.g. `{ "===": [{ "var": "variant" }, "link"] }`. The panel
   shows the field only while the rule is true (like `{variant === 'link' && <Field/>}` in
@@ -496,8 +584,8 @@ application-centric blocks", keeping simple blocks plain.
   with all labels, that tab fields render no rows, and how the labels look in the panel tabs.
 - In the editor: how `required` shows in the panel, that *Publish* still goes through, and
   that the warning box appears when a label is cleared (and hides in Preview mode).
-- Answer the remaining **?** in the canvas: open the devtools console, switch its context to
-  the canvas iframe, and run:
+- To inspect the canvas yourself: open the devtools console, switch its context to the
+  innermost frame (`/content/…`, not `/ui` or `/canvas`), and run:
 
   ```js
   ({
@@ -512,11 +600,11 @@ application-centric blocks", keeping simple blocks plain.
   })
   ```
 
-- **Next: a generic required-field check.** `warnMissingFields` only works for key-value
-  blocks (it reads the rendered rows). The generic version reads the stored properties
-  instead, for every component with `data-aue-model` (blocks, items, sections), from one
-  editor-only pass hooked into `editor-support.js`; blocks then call nothing. It depends on
-  the `<path>.json` check above.
+- Check the page-wide required-field check in the real editor after the push: no box on
+  `/content/aem-eds-test/index` today (every required field there is filled). Then add a
+  new **Accordion Item** or **Callout**: their templates don't fill the required Question /
+  Answer or Title, so a box should list them right away and disappear as they are filled.
+  (A new Product Browser shows none: its template fills every label.)
 
 ## Module 6: Detail pages
 
