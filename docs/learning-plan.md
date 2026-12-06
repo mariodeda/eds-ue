@@ -21,7 +21,7 @@ where the analogy breaks, and ends with a practice exercise.
 | 2 | Container blocks and variants | ✅ Done | Accordion block, `isInEditor()` |
 | 3 | Styling and performance | ✅ Done (2 lessons deferred) | Tuned fallback fonts, section styles, hero images |
 | 4 | External API with loading states | ✅ Done | Product List block (DummyJSON) |
-| 5 | Pagination and URL state | ✅ Done (3 editor checks open) | Product Browser block (Preact + Signals + htm), page-wide required-field check |
+| 5 | Pagination and URL state | ✅ Done | Product Browser block (Preact + Signals + htm), page-wide required-field check, Field Lab |
 | 6 | Detail pages | ⬜ To do | |
 | 7 | Query index | ⬜ To do | |
 | 8 | Authentication (DummyJSON) | ⬜ To do | |
@@ -366,6 +366,10 @@ application-centric blocks", keeping simple blocks plain.
   content inside it. It reads "required" from the models the editor loads, and the values
   from one `<page>/jcr:content.infinity.json` request. It runs once the page is decorated
   and again after each change the editor applies.
+- **Field Lab** block (`blocks/field-lab/`): a learning tool that prints the markup each
+  field produces (cells' HTML without the editor attributes, plus the field names), used
+  to answer the last open questions. Kept on the home page's last section, with examples
+  of every case; see the [Universal Editor reference](universal-editor-reference.md#11-the-field-lab-block).
 - Test pages: `drafts/product-browser.html` (every label, some customised; a block in editor
   mode with labels left out) and `drafts/required-check.html` (the check, with fixtures).
 
@@ -621,16 +625,32 @@ application-centric blocks", keeping simple blocks plain.
   parameters); two code styles in one repo; ~9 KB more on pages with the block, so keep it
   out of the first section.
 
-**Open** (also listed in the [Universal Editor reference](universal-editor-reference.md), section 10)
-- *Publish → Preview* the page with the Product Browser and check the key-value markup on
-  aem.page. (In the editor's HTML: every label renders a row, and the tab fields render
-  none. Required fields show an asterisk in the panel tabs.)
-- In the editor: that *Publish* still goes through with an empty required field, and that
-  the warning box hides in Preview mode (needs a page with a box: add an Accordion Item,
-  switch to Preview, then delete the item).
-- `condition`: add one to a model (e.g. a field shown only for one `classes` value), and
-  check whether the editor still flags a hidden required field. The check here already
-  skips hidden fields.
+- *Verified in the editor, round 3 (2026-12-06), with the Field Lab block:*
+  - **Publishing isn't blocked by an empty required field:** Publish → Preview went
+    through with the Note in red, and aem.page got the empty row. The dialog preselects
+    **Live**: pick Preview deliberately.
+  - **Preview mode** sets `adobe-ue-preview`; the warning box stays in the DOM with
+    `display: none`.
+  - **`condition`:** hidden fields aren't flagged (no asterisk, no red); shown and empty,
+    they're red at once, and the page-wide box lists them too. **Hiding doesn't clear:** a
+    note typed in Advanced mode stays stored and still renders after switching to Basic.
+  - **Rendering:** a select renders its value (not its label); a multiselect, with
+    multi-field on, a `<ul>` of values; a boolean `true` / `false` / empty when never set;
+    a number its digits (`0` too); a date ISO 8601 at midnight UTC. These cells have no
+    `data-aue-prop`: they're edited in the panel only.
+  - **Block class = template `name`:** a second definition (`field-lab-alias`) with the
+    same name renders `class="field-lab"`; its id only shows as `data-aue-component`.
+  - **Empty fields of a container block's own model** keep their rows (empty cells), so
+    item rows always follow at the same position.
+  - **Selecting the `""` option** (Basic) deletes the property, like clearing a text field.
+  - The Product Browser on aem.page: 22 key-value rows (page size + 21 labels), none for
+    the tabs.
+  - Full details: [Universal Editor reference](universal-editor-reference.md).
+
+**Open**
+- Nothing open from this module's editor checks. Ideas for later rounds are in the
+  [Universal Editor reference](universal-editor-reference.md), section 10 (date with time,
+  checkbox/radio groups, validation rules, …): add them to the Field Lab.
 - To inspect the canvas yourself: open the devtools console, switch its context to the
   innermost frame (`/content/…`, not `/ui` or `/canvas`), and run:
 

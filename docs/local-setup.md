@@ -150,6 +150,8 @@ in the editor.)
 
 **Publishing content:** in the Universal Editor, *Publish* → **Preview** (to `aem.page`) or
 **Live** (to `aem.live`). Until then, `localhost` and `aem.page` show the previous version.
+The dialog **preselects Live**: choose Preview on purpose while testing. Empty required
+fields don't stop either.
 
 **Required fields:** mark a field `"required": true` in the model; the panel shows an
 asterisk and refuses to save it empty (the old value stays stored), but publishing is never

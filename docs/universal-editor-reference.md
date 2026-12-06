@@ -9,6 +9,9 @@ from Adobe's documentation or the boilerplate's source, and each fact says which
 `/content/aem-eds-test/index`) · 📄 Adobe documentation · 🔎 boilerplate source code ·
 ❓ not verified yet (see [section 10](#10-still-unverified)).
 
+**Try it yourself:** the **Field Lab** block ([section 11](#11-the-field-lab-block)) prints the
+markup each field produces, in the editor and on aem.page.
+
 **Related:** [content modeling cheatsheet](content-modeling-cheatsheet.md) (model → markup),
 [local setup](local-setup.md) (workflow), [learning plan](learning-plan.md) (how we found
 all this, module 5).
@@ -39,9 +42,13 @@ all this, module 5).
   `<script src="/content/<site>.resource/scripts/editor-support.js" type="module">`, after
   `scripts.js`. It never reaches aem.page / aem.live, so it's the place for editor-only code.
   It can run before the blocks are decorated.
-- **Mode classes on `<html>`:** `adobe-ue-edit` in Edit mode ✅, `adobe-ue-preview` in
-  Preview mode 📄. Hide editor-only aids under `.adobe-ue-preview` rather than showing them
-  only under `.adobe-ue-edit`, so local test pages (neither class) still show them.
+- **Mode classes on `<html>`:** `adobe-ue-edit` in Edit mode, `adobe-ue-preview` in
+  Preview mode ✅ (the toolbar's play button switches; the page isn't reloaded, so
+  anything added in Edit mode stays in the DOM). Hide editor-only aids under
+  `.adobe-ue-preview` rather than showing them only under `.adobe-ue-edit`, so local test
+  pages (neither class) still show them. Verified: the warning box gets `display: none`.
+  Preview also closes the side panel, so the canvas gets wider and can cross a media-query
+  breakpoint (900 px here).
 
 ## 2. Instrumentation: the `data-aue-*` attributes
 
@@ -55,7 +62,15 @@ all this, module 5).
 
   Its value is the definition's `template.model`, which need not equal the block name 📄.
 - **`data-aue-label`** ✅ is what the editor shows (Accordion Item, Callout, …). Good for
-  naming components in messages.
+  naming components in messages. It comes from the template **`name`**, not the
+  definition `title`: the "Field Lab (alias test)" definition is labelled "Field Lab".
+- **`data-aue-component`** ✅ is the **definition `id`** (also stored as `aueComponentId`).
+  It's the only place the id shows up; the block's class comes from the template `name`
+  (see [section 4](#4-what-the-editor-renders)).
+- **Instrumented fields:** only fields that can be edited on the canvas get
+  `data-aue-prop` / `data-richtext-prop`: text, rich text, the link text, images. **select,
+  multiselect, boolean, date-time and number cells carry none** ✅; they are edited in the
+  panel only, and clicking them selects the block or item.
 - **Where field-level attributes sit**, in the HTML the author sends ✅:
   - **Grouped cell:** on **each element**, never on the cell `<div>`:
     `<h2 data-aue-prop="content_title" data-aue-label="Title" data-aue-type="text">`,
@@ -88,11 +103,19 @@ all this, module 5).
   - **Clearing a field deletes the property** ✅. The panel sends `aue:content-patch` with
     `value: ""`, and afterwards the property is gone from the node.
   - So "cleared" and "never filled" can't be told apart, and don't need to be.
+  - **Picking a select option whose value is `""` also deletes the property** ✅ (Field
+    Lab's Mode → Basic removed `classes`). The panel shows "Select…" for a never-set select
+    even when an option has the value `""`: absent and `""` aren't the same to the panel.
+  - **Switching a boolean off stores `false`**, it doesn't delete ✅. A boolean has three
+    states: absent (never touched), `true`, `false`.
+- **Dates** (`date-time` with `valueType: "date"`) are stored as JCR Dates (Sling's JSON
+  shows `"Sun Dec 06 2026 00:00:00 GMT+0000"`), at **midnight UTC** of the picked day ✅.
 - **Each saved node records its model** ✅: `model: "callout"` and `modelFields`, a snapshot
   of the fields with their types (`["content_title@text", "page-size@number", …]`).
-  - Nodes created from a template and **never edited** have `model` but **no
-    `modelFields`**. So the model JSON, not `modelFields`, is the reference for which fields
-    exist.
+  - Components **added in the editor** get `modelFields` right away, before any edit ✅
+    (Field Lab and its items). Nodes created by other routes (the page's initial content,
+    here the cards) have `model` but **no `modelFields`**. So the model JSON, not
+    `modelFields`, is the reference for which fields exist.
   - Default content (`title`, `text`) has **no `model` property**; its model is only in
     `data-aue-model` on the page.
 - **When defaults are written:**
@@ -104,24 +127,49 @@ all this, module 5).
     edited in the panel stores `classes_open: false`, the model's `value`.
   - Code reading stored values must treat a missing property like the default.
 
-## 4. What the editor renders for empty fields
+## 4. What the editor renders
 
-Seen in the HTML the author sends to the canvas ✅. Published pages are rendered from the
-same content by the same rules; the key-value case was also checked on aem.page:
+**Empty fields**, seen in the HTML the author sends to the canvas ✅ and on aem.page (the
+published markup is the same, without the `data-aue-*` attributes):
 
 | Block shape | Field empty or cleared | Consequence for block JS |
 |---|---|---|
 | **Key-value** (`"key-value": true`) | the **row disappears** | read by name; a missing key = not set |
 | **Grouped cell** (`group_field` names) | the **element disappears** (clearing the Callout's Subtitle removed the whole `<h4>`; the stored `content_subtitleType` renders nothing on its own) | find elements by type, never by index inside the cell |
 | **One field per cell** (simple blocks, container items) | the **cell stays, empty** (a new Accordion Item: `<div></div><div></div><div>accordion-item</div>`) | positions hold, but the cell can be empty: check before using it |
+| **A block's own fields in a container block** | the **row stays**, with an empty cell (Field Lab: `<div><div></div></div>`), also for a field hidden by `condition` | rows hold their positions; item rows follow the block's rows |
 
 - An empty grouped field leaves **nothing to click** in the canvas. Authors can only refill it
   from the properties panel ✅.
 - Block code must cope with empty cells: the Accordion rendered a `<details>` with an empty
   `<summary>` for a new item until its Question was filled ✅ (a nameless control).
-- **Numbers** render as plain digits: `<div>page-size</div><div>12</div>` ✅.
-- **Booleans** named `classes_<name>` become a class on the block, or an option cell on a
-  container item 📄✅ (cheatsheet 6c). A plain boolean field in a cell ❓.
+
+**What each value renders as** ✅ (Field Lab, editor HTML and aem.page alike; in the
+browser, `wrapTextNodes()` then wraps bare text in `<p>`):
+
+| Field | Stored | Rendered |
+|---|---|---|
+| `select` (not `classes`) | the option's value | the **value**, as bare text: `dark-chocolate-value`, never the label |
+| `multiselect` (not `classes`), multi-field **on** (this repo's `xwalk.json`) | array of values | `<ul><li>red-value</li><li>blue-value</li></ul>`: values, as a list |
+| `boolean` (not `classes_…`) | `true` / `false` / absent | the text `true` / `false`, or an empty cell when never set |
+| `number` | number | digits: `3`, `0` (zero is rendered, not dropped), `12` |
+| `date-time` (`valueType: "date"`) | JCR Date | ISO 8601 in UTC: `2026-12-06T00:00:00.000Z` |
+| `classes` select / multiselect | value(s) | block classes (`field-lab advanced`); no row |
+
+- So block JS gets values, not labels: keep the visible wording in CSS/JS or in a text
+  field, and map values to labels yourself if you need them.
+- **Booleans in a cell:** test `cell.textContent.trim() === 'true'`; absent and `false`
+  both mean off.
+- **Dates:** parse with `new Date(text)` and format with `Intl.DateTimeFormat`. Watch the
+  timezone: midnight UTC is the previous day west of Greenwich, so for a calendar date
+  format with `timeZone: 'UTC'`.
+- **Block class = template `name`** ✅, not the definition id: a definition with id
+  `field-lab-alias` and template name "Field Lab" renders `class="field-lab"` and loads
+  `blocks/field-lab/`. Two definitions can therefore share one block's code (presets with
+  different templates); renaming a definition's `name` later doesn't change existing
+  blocks, which keep their stored `name`.
+- The page's `.md` shows the same: the block table header is the name plus classes,
+  `Field Lab (advanced)`.
 
 ## 5. The properties panel
 
@@ -134,22 +182,42 @@ same content by the same rules; the key-value case was also checked on aem.page:
   - **an empty value is never saved**, for text and rich text alike: the old value stays
     stored, `jcr:lastModified` doesn't change, and the canvas keeps the old text. The panel
     keeps showing the invalid field until it gets a value, even after the canvas reloads.
-  - It does **not** block *Publish* 📄: it's not among the checks Adobe runs before
-    publishing. `validation.customErrorMsg` replaces the message 📄.
+  - It does **not** block *Publish* ✅: a page with a required field shown in red and
+    empty published to Preview without any warning, and aem.page got the empty row.
+    (`validation.customErrorMsg` replaces the message 📄.)
+  - It doesn't block saving the component's **other** fields either ✅: with Note red, Mode,
+    Tags and new items still saved.
   - Takeaway: authors can't blank out a required field, but required fields can still be
     empty. That happens when a field is added to a model later, when a template has no
     default for it, and when content comes from imports, APIs or copies. Hence the
     page-wide check (see [section 7](#7-editor-only-code-patterns)).
-- **`condition`** 📄: a [JSON Logic](https://jsonlogic.com) rule over the component's other
-  values, e.g. `{ "===": [{ "var": "variant" }, "link"] }`. The panel shows the field only
-  while the rule is true. Whether a hidden required field still blocks or warns ❓.
+- **`condition`** ✅: a [JSON Logic](https://jsonlogic.com) rule over the component's other
+  values, e.g. `{ "===": [{ "var": "classes" }, "advanced"] }` (Field Lab's Note). The
+  panel shows the field only while the rule is true, and re-evaluates as soon as the
+  other field changes.
+  - A **hidden required field is not flagged**: no asterisk, no red, nothing blocked. Once
+    shown, it's red at once if empty.
+  - **Hiding a field doesn't clear it.** Its stored value stays and **still renders** on
+    the page: Field Lab (alias test) in Basic mode publishes "Hidden note". If the block
+    shouldn't show it, the block JS must apply the same rule (or authors must clear the
+    field before switching).
+  - A never-set `classes` evaluates as `null` in the rule.
 - **`tab` fields** only group the panel; they render nothing and the xwalk lint ignores them
   📄🔎.
 - **Clearing an optional field** saves the removal (property deleted) ✅.
-- **Selection is lost after an edit** ✅: `editor-support.js` replaces the edited block, and
-  the panel shows "No component selected". Keys typed then go to the editor's own
-  keyboard shortcuts (one opened the page in a new tab). Select the component again
-  before the next edit; this matters for anyone automating the editor too.
+- **Selection can be lost after an edit** ✅: `editor-support.js` replaces the edited
+  block. After editing the Callout's Subtitle (selected by clicking the subtitle on the
+  canvas) the panel showed "No component selected"; keys typed then went to the editor's
+  own keyboard shortcuts (one opened the page in a new tab). Items and blocks selected as
+  a whole stayed selected through many edits (Field Lab). Check the panel before typing;
+  this matters for anyone automating the editor too.
+- **Adding:** on `Main` the Add button inserts a Section at once (it's the only allowed
+  child); on a container whose filter allows one component (Field Lab → Field Lab Item)
+  it inserts that directly; otherwise a searchable list opens (filtered by the
+  section's `filter`) ✅.
+- **Publish dialog** ✅: *Publish* opens a dialog with **Live preselected**; pick
+  **Preview** for aem.page. "Publish started successfully" confirms; aem.page had the
+  change ~15 s later.
 - **Deleting** a component asks "The selected component will be permanently deleted" ✅.
   The editor's undo exists, but treat deletes as final.
 
@@ -306,14 +374,43 @@ nothing else changed.
 
 ## 10. Still unverified
 
-- ❓ Does the editor flag or block a **required field hidden by `condition`**? (No model here
-  uses `condition` yet; our check skips hidden fields either way.)
-- ❓ Does *Publish* go through with an empty required field? (Documented: yes.)
-- ❓ Does `.adobe-ue-preview` hide the warning box? (Class documented, not watched.)
-- ❓ How do a plain **`boolean`**, **`select`** and **`date-time`** field render in a cell?
-- ❓ Does the block class come from the definition `id` or the template `name`?
+Every question raised so far is answered (2026-12-06). Not tried yet, for a future round
+(add the fields to the Field Lab):
+
+- ❓ `date-time` with a time part (`valueType: "date-time"`, `displayFormat`): stored and
+  rendered timezone.
+- ❓ `multiselect` with multi-field **off** (documented: comma-separated text).
+- ❓ `checkbox-group`, `radio-group`, `textarea`, `aem-tag`, `reference` to a non-image.
+- ❓ `validation` (`regExp`, `minLength`, `customErrorMsg`) and `readOnly` in the panel.
+- ❓ Undo after a delete, and what *Publish → Live* does to a page never previewed.
 
 When one is answered, move it into the right section above with ✅ and the date.
+
+## 11. The Field Lab block
+
+`blocks/field-lab/` is a learning tool, kept on `/content/aem-eds-test/index` (last
+section) as a reference. It leaves the authored rows and cells untouched (so the editor can
+select and edit them) and prints under each row the HTML of every cell, without the
+editor's `data-aue-*` attributes, plus the field names those attributes carried (`← title`).
+A caption shows the block's classes. It works the same in the editor, on aem.page and
+locally (`drafts/field-lab.html`).
+
+- **Model:** block fields `classes` (Mode: Basic `""` / Advanced `advanced`), `title`
+  (required), `note` (required, shown only in Advanced mode), `tags` (multiselect, labels
+  differ from values); items with `flavor` (select), `enabled` (boolean, no default),
+  `date` (date-time), `count` (number). A second definition, `field-lab-alias`, shares the
+  template name.
+- **On the page:**
+  - *Field Lab*: Advanced, Note left **empty on purpose** (a live example of the
+    required-field box), Tags Red + Blue; item 1 all set (Dark chocolate, on, 6 Dec 2026,
+    3), item 2 the edge cases (Vanilla, switched on then off = `false`, no date, 0), item 3
+    never touched;
+  - *Field Lab (alias test)*: Basic, with a Note typed while Advanced: hidden in the panel,
+    still rendered.
+- **To test a new field type:** add it to `_field-lab.json` (the xwalk `max-cells` lint
+  allows 4 cells per model, `classes` included: add a model or a second item type if
+  needed), `npm run build:json`, push, add or edit a Field Lab in the editor, and read the
+  printed markup; *Publish → Preview* and compare with `<page>.plain.html` on aem.page.
 
 ## Sources
 

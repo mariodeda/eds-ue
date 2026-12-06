@@ -104,11 +104,11 @@ Start with a letter; then only letters, digits, `_`, `-`, `:`; **at most one `_`
 | `richtext` | HTML | the HTML as written (`<p>`, `<ul>`, `<h2>`…) ✅ |
 | `reference` (image asset) + `…Alt` | path | `<picture><img src alt></picture>` ✅ |
 | `aem-content` / reference to a non-image / a value starting `http(s)://` or `#` | path or URL | `<a href>…</a>`, using `…Text`, `…Title`, `…Type` if present ✅ |
-| `select` | one value | plain text 🧪 (except the `classes` field, which becomes a block class ✅) |
-| `multiselect`, `aem-tag`, anything `multi: true` | array | `a,b,c` (comma-separated), unless the first value is an image, link or richtext ✅ |
-| `boolean` | boolean | 🧪 **not documented** as a plain field inside blocks. As `classes_<name>` on a block: `true` adds the `<name>` class ✅. As `classes_<name>` on a container item: `<name>` is added to the item's option cell ✅ (see 6c). In the page model: `<meta content="true">` (seen on this project ✅) |
-| `number` | number | plain digits, e.g. `12` (stored as a JCR Long) ✅ |
-| `date-time` | date | plain text 🧪 (check the exact format) |
+| `select` | one value | the option's **value** as plain text (`dark-chocolate-value`), never its label ✅. The `classes` field becomes a block class instead ✅ |
+| `multiselect`, `aem-tag`, anything `multi: true` | array | with multi-field **on** (this repo): `<ul><li>value</li>…</ul>` ✅ (values, not labels). With it off: `a,b,c` (comma-separated), unless the first value is an image, link or richtext 📄 |
+| `boolean` | boolean | as a plain field: the text `true` or `false`, or an empty cell if never set ✅ (switching off stores `false`). As `classes_<name>` on a block: `true` adds the `<name>` class ✅. As `classes_<name>` on a container item: `<name>` is added to the item's option cell ✅ (see 6c). In the page model: `<meta content="true">` ✅ |
+| `number` | number | plain digits, e.g. `12`, `3`, and `0` (zero is rendered) ✅ |
+| `date-time` (`valueType: "date"`) | JCR Date | ISO 8601 in UTC, `2026-12-06T00:00:00.000Z` ✅: format it in JS (`timeZone: 'UTC'` for calendar dates) |
 | `tab` | — | nothing; it only groups fields into tabs in the properties panel ✅ |
 | `container` with `multi: true` | nested items | multi-field rendering; **off by default** for xwalk, needs a config flag ✅. **This repo turns it on** in `xwalk.json` (`multi-field.enabled: true`). |
 
@@ -280,18 +280,19 @@ To see **where `data-aue-*` ends up**, view the page source inside the Universal
 
 ## 11. Open questions to verify on this project
 
-Tick these off as we verify them, and move the answers into the sections above.
+Tick these off as we verify them, and move the answers into the sections above. To test a field type yourself, use the **Field Lab** block (see the [Universal Editor reference](universal-editor-reference.md#11-the-field-lab-block)).
 
 - [x] Does an **empty field** still render an empty row or element? → depends on the shape (tested 2026-12-06). Grouped cell: the element is **omitted** (no empty `<h4>`). Its own cell: the cell **stays, empty** (`<div></div>`), so positions hold. Key-value: **no row**. Clearing a field deletes the property, so "cleared" = "never filled".
-- [ ] How does a plain **`boolean`** field inside a block render (`true` / `false` text, empty cell, nothing)?
-- [ ] Does the block **class** come from the definition `id` or the template `name`? (We keep them equal, so this is curiosity rather than a risk.)
+- [x] How does a plain **`boolean`** field inside a block render? → the text `true` / `false`, or an empty cell when never set (Field Lab, 2026-12-06).
+- [x] Does the block **class** come from the definition `id` or the template `name`? → the template **`name`** (`field-lab-alias` with name "Field Lab" renders `class="field-lab"`); the id only appears as `data-aue-component`.
 - [x] What exact HTML does **`classes` on a container item** produce? → an extra cell `item-name, option…`, always present (see 6c).
-- [ ] How do **`select`**, **`number`** and **`date-time`** values render (format)? → `number`: plain digits (`12`) ✅. `select` and `date-time` in a plain cell: not tested yet (here, selects are only `classes` or `…Type` fields).
+- [x] How do **`select`**, **`number`** and **`date-time`** values render (format)? → select: the value (not the label); number: digits, `0` included; date-time: ISO 8601 in UTC (see section 5).
 - [x] Where exactly do the **`data-aue-*`** attributes sit for grouped cells? → on **each element** (`<h2 data-aue-prop>`, `<p data-richtext-prop>` on every rich-text paragraph, `<a data-aue-prop="…Text">`); the cell `<div>`s have none. A cell with a single text field gets `data-aue-prop` on the cell `<div>` itself. Key-value rows have none.
 - [x] Does **`required`** block publishing? → no, it's a properties-panel validator only (Adobe's list of pre-publish checks doesn't include it).
 - [x] Can an author **clear** a required field? → no: the panel marks it red and doesn't save the empty value; the old value stays stored (tested 2026-12-06).
 - [x] Does an **empty key-value field** render a row in the editor? → no, the row disappears, as on aem.page (tested 2026-12-06).
-- [ ] Is a required field hidden by its **`condition`** still flagged by the editor? (No model here uses `condition` yet; the page-wide check skips hidden fields either way.)
+- [x] Is a required field hidden by its **`condition`** still flagged by the editor? → no: hidden means no asterisk, no red, nothing blocked. But a hidden field **keeps its value, which still renders** (see the [Universal Editor reference](universal-editor-reference.md), section 5).
+- [x] Does an empty required field block **publishing**? → no, tested: it published to Preview with no warning (2026-12-06).
 - [x] When is a model field's **`value`** default stored? → on the component's first save from the panel (any edit), with `modelFields`; a never-edited component lacks it (a new item had no `classes_open`, an edited one has `false`).
 
 ---
