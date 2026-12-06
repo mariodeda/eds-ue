@@ -23,7 +23,9 @@ async function applyChanges(event) {
     || detail?.request?.to?.container?.resource; // move in sections
   if (!resource) return false;
   const updates = detail?.response?.updates;
-  if (!updates.length) return false;
+  // updates can be missing: false makes the caller reload the page (reading .length of
+  // undefined would throw instead, leaving the canvas stale)
+  if (!updates?.length) return false;
   const { content } = updates[0];
   if (!content) return false;
 
