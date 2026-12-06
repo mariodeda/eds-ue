@@ -9,7 +9,8 @@ module maps EDS ideas to their AEM (HTL, Sling, JCR, dialogs) and React equivale
 where the analogy breaks, and ends with a practice exercise.
 
 **Companion docs:** [Local setup](local-setup.md) ·
-[Content modeling cheatsheet](content-modeling-cheatsheet.md) (also as [PDF](content-modeling-cheatsheet.pdf)).
+[Content modeling cheatsheet](content-modeling-cheatsheet.md) (a [PDF](content-modeling-cheatsheet.pdf) snapshot of 2026-12-04; the Markdown is current) ·
+[Universal Editor reference](universal-editor-reference.md) (what the editor verifiably does, collected from the findings below).
 
 ## Progress
 
@@ -20,7 +21,7 @@ where the analogy breaks, and ends with a practice exercise.
 | 2 | Container blocks and variants | ✅ Done | Accordion block, `isInEditor()` |
 | 3 | Styling and performance | ✅ Done (2 lessons deferred) | Tuned fallback fonts, section styles, hero images |
 | 4 | External API with loading states | ✅ Done | Product List block (DummyJSON) |
-| 5 | Pagination and URL state | 🟡 In progress (authoring check open) | Product Browser block (Preact + Signals + htm) |
+| 5 | Pagination and URL state | ✅ Done (3 editor checks open) | Product Browser block (Preact + Signals + htm), page-wide required-field check |
 | 6 | Detail pages | ⬜ To do | |
 | 7 | Query index | ⬜ To do | |
 | 8 | Authentication (DummyJSON) | ⬜ To do | |
@@ -477,12 +478,14 @@ application-centric blocks", keeping simple blocks plain.
   - `required` is a properties-panel validator; it runs before the other checks, and
     `validation.customErrorMsg` replaces its message. It does **not** block *Publish →
     Preview / Live*: Adobe's list of the checks that run before publishing doesn't include
-    it. Documented on text, number, multiselect and date-time fields; other types **?**.
-    (Tested below: it does block **saving** an empty value.)
+    it. Documented on text, number, multiselect and date-time fields. (Tested below: it
+    blocks **saving** an empty value, on text and on rich text.)
   - A field added to a model later leaves **existing components empty**. The definition
     `template` is written once, when a component is created. A model field's `value` is the
-    form's default: if nothing is set, the editor saves that value, so what authors see is
-    what's stored (when that happens for existing components **?**).
+    form's default: the editor writes it the first time the component is **saved from the
+    panel** (any edit), together with `modelFields`. Until then it's absent: a new Accordion
+    Item had no `classes_open`, while an item saved through the panel has
+    `classes_open: false`, the model's `value` (verified below).
   - `data-aue-model` is on blocks, on each item of a container block and on sections
     (`section`). Its value is the definition's `template.model`, not necessarily the block
     name.
@@ -505,8 +508,8 @@ application-centric blocks", keeping simple blocks plain.
     editor-only script into `editor-support.js`. So reading a component's stored properties
     with `<path>.json` (Sling's default GET servlet, a GET, no CSRF token) should work. It's
     Sling behaviour, not a supported API, and fields never authored are simply absent.
-  - Still **?**: whether an empty key-value field renders a row in the editor, how
-    `required` behaves on a field hidden by `condition`.
+  - Both left-over **?** items are answered below ("Verified in the editor, round 2"),
+    except `condition`, which no model here uses yet.
 - *Verified in the editor canvas (2026-12-06, page `/content/aem-eds-test/index`):*
   - **Three nested frames.** The editor app (`/ui#/…`) holds a shell frame (`/canvas/…`),
     which holds the page itself ("Editable app frame", `/content/aem-eds-test/index.html`).
@@ -554,8 +557,47 @@ application-centric blocks", keeping simple blocks plain.
     generic check are for. They still treat `""`, whitespace, empty lists and empty
     richtext as missing, in case another route stores an empty value.
   - Publishing wasn't tested: with nothing changed, it would have tested nothing.
-  - Not tested: what the editor renders for a key-value field that is really empty in the
-    JCR (the "added later" case).
+  - What the editor renders for a key-value field that is really empty: see round 2 below
+    (no row).
+- *Verified in the editor, round 2 (2026-12-06, same page, all changes undone afterwards):*
+  - **Clearing an optional field deletes the property.** The panel sends
+    `aue:content-patch` with `value: ""`; the property is then **absent** in the JCR, not
+    stored as `""`. So "cleared" and "never filled" are the same state.
+  - **What an empty field renders, by block shape:**
+    - *key-value*: the row disappears (cleared `search-placeholder`, then typed it back),
+      the same as on aem.page.
+    - *grouped cell*: the element disappears. Clearing the Callout's Subtitle removed the
+      whole `<h4>` from the cell; its `content_subtitleType` (`h4`) stayed stored but
+      renders nothing. An empty grouped field leaves nothing to click in the canvas: it
+      can only be refilled from the panel.
+    - *one field per cell* (container items): the cell stays, empty. A new Accordion Item
+      renders `<div></div><div></div><div>accordion-item</div>`, so positions don't move.
+      The accordion then shows a `<details>` with an empty `<summary>` (an accessibility
+      gap in that block until the Question is filled; the required box flags it).
+  - **Where `data-aue-*` sits:** on the elements, not the cells. In a grouped cell each
+    element carries its own: `<h2 data-aue-prop="content_title" …>`,
+    `<p data-richtext-prop="content_text" …>` on every paragraph of the rich text, and
+    `data-aue-prop="content_linkText"` on the `<a>`. The cell `<div>`s have none. In a cell
+    holding one text field, the cell `<div>` itself has `data-aue-prop="title"`. Key-value
+    rows have none at all. After `decorateRichtext()` (editor-support-rte.js) the canvas
+    wraps the rich-text paragraphs in one `<div data-aue-prop="content_text"
+    data-aue-type="richtext">`.
+  - **Numbers** are stored typed (`page-size: 12`, a JCR Long) and render as plain digits
+    (`<div>page-size</div><div>12</div>`).
+  - **Booleans** with `value: false` are absent until the first panel save, then stored as
+    `false` (see the `value` default above). Rendering of a plain boolean field inside a
+    block is still untested: every boolean here is a `classes_…` option.
+  - **The required panel check also runs on selection:** selecting the new Accordion Item
+    showed both empty required fields in red ("Please fill out this field") before anything
+    was typed. So the panel and the box agree on what's missing.
+  - **The page-wide check re-runs after every applied change:** filling the new item's
+    Question shrank its box from "Accordion Item 3 › Question, Accordion Item 3 › Answer"
+    to "Accordion Item 3 › Answer"; deleting the item (`aue:content-remove`) removed the
+    box. Clicking the box keeps the block selected.
+  - **Selection is lost after a block re-renders:** after a panel edit, `editor-support.js`
+    replaces the block element, and the panel shows "No component selected". Keys typed
+    then go to the editor's own keyboard shortcuts (one opened the page in a new tab). Select
+    the component again before the next edit.
 - *`condition`* (on a model field): a [JSON Logic](https://jsonlogic.com) rule on the
   component's other values, e.g. `{ "===": [{ "var": "variant" }, "link"] }`. The panel
   shows the field only while the rule is true (like `{variant === 'link' && <Field/>}` in
@@ -579,11 +621,16 @@ application-centric blocks", keeping simple blocks plain.
   parameters); two code styles in one repo; ~9 KB more on pages with the block, so keep it
   out of the first section.
 
-**Open**
-- Add the block in the Universal Editor, *Publish → Preview*, and check: the key-value markup
-  with all labels, that tab fields render no rows, and how the labels look in the panel tabs.
-- In the editor: how `required` shows in the panel, that *Publish* still goes through, and
-  that the warning box appears when a label is cleared (and hides in Preview mode).
+**Open** (also listed in the [Universal Editor reference](universal-editor-reference.md), section 10)
+- *Publish → Preview* the page with the Product Browser and check the key-value markup on
+  aem.page. (In the editor's HTML: every label renders a row, and the tab fields render
+  none. Required fields show an asterisk in the panel tabs.)
+- In the editor: that *Publish* still goes through with an empty required field, and that
+  the warning box hides in Preview mode (needs a page with a box: add an Accordion Item,
+  switch to Preview, then delete the item).
+- `condition`: add one to a model (e.g. a field shown only for one `classes` value), and
+  check whether the editor still flags a hidden required field. The check here already
+  skips hidden fields.
 - To inspect the canvas yourself: open the devtools console, switch its context to the
   innermost frame (`/content/…`, not `/ui` or `/canvas`), and run:
 
@@ -600,11 +647,9 @@ application-centric blocks", keeping simple blocks plain.
   })
   ```
 
-- Check the page-wide required-field check in the real editor after the push: no box on
-  `/content/aem-eds-test/index` today (every required field there is filled). Then add a
-  new **Accordion Item** or **Callout**: their templates don't fill the required Question /
-  Answer or Title, so a box should list them right away and disappear as they are filled.
-  (A new Product Browser shows none: its template fills every label.)
+- ~~Check the page-wide required-field check in the real editor~~: done (round 2 above).
+  No box on `/content/aem-eds-test/index` as it stands; a new Accordion Item gets one at
+  once, it shrinks as fields are filled and goes when the item is deleted.
 
 ## Module 6: Detail pages
 

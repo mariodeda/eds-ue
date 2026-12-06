@@ -1,7 +1,8 @@
 # Content modeling cheatsheet: from Universal Editor model to EDS markup
 
 How to predict the HTML that AEM renders from a block model, and how to design models that don't break later.
-Keep it open while writing a `_<block>.json`.
+Keep it open while writing a `_<block>.json`. For how the editor itself behaves (panel,
+stored content, events, editor-only code), see the [Universal Editor reference](universal-editor-reference.md).
 
 **Legend:** ✅ confirmed in docs or source (see [Sources](#sources)) · 🧪 not yet confirmed on this project, see [Open questions](#11-open-questions-to-verify-on-this-project)
 
@@ -106,7 +107,8 @@ Start with a letter; then only letters, digits, `_`, `-`, `:`; **at most one `_`
 | `select` | one value | plain text 🧪 (except the `classes` field, which becomes a block class ✅) |
 | `multiselect`, `aem-tag`, anything `multi: true` | array | `a,b,c` (comma-separated), unless the first value is an image, link or richtext ✅ |
 | `boolean` | boolean | 🧪 **not documented** as a plain field inside blocks. As `classes_<name>` on a block: `true` adds the `<name>` class ✅. As `classes_<name>` on a container item: `<name>` is added to the item's option cell ✅ (see 6c). In the page model: `<meta content="true">` (seen on this project ✅) |
-| `number`, `date-time` | number / date | plain text 🧪 (check the exact format) |
+| `number` | number | plain digits, e.g. `12` (stored as a JCR Long) ✅ |
+| `date-time` | date | plain text 🧪 (check the exact format) |
 | `tab` | — | nothing; it only groups fields into tabs in the properties panel ✅ |
 | `container` with `multi: true` | nested items | multi-field rendering; **off by default** for xwalk, needs a config flag ✅. **This repo turns it on** in `xwalk.json` (`multi-field.enabled: true`). |
 
@@ -280,16 +282,17 @@ To see **where `data-aue-*` ends up**, view the page source inside the Universal
 
 Tick these off as we verify them, and move the answers into the sections above.
 
-- [ ] Does an **empty field** still render an empty row or element (e.g. an empty `<h3>` in a group), or nothing? This decides how much position-based JS can rely on.
+- [x] Does an **empty field** still render an empty row or element? → depends on the shape (tested 2026-12-06). Grouped cell: the element is **omitted** (no empty `<h4>`). Its own cell: the cell **stays, empty** (`<div></div>`), so positions hold. Key-value: **no row**. Clearing a field deletes the property, so "cleared" = "never filled".
 - [ ] How does a plain **`boolean`** field inside a block render (`true` / `false` text, empty cell, nothing)?
 - [ ] Does the block **class** come from the definition `id` or the template `name`? (We keep them equal, so this is curiosity rather than a risk.)
 - [x] What exact HTML does **`classes` on a container item** produce? → an extra cell `item-name, option…`, always present (see 6c).
-- [ ] How do **`select`**, **`number`** and **`date-time`** values render (format)?
-- [ ] Where exactly do the **`data-aue-*`** attributes sit for grouped cells? On the cell, or on each element?
+- [ ] How do **`select`**, **`number`** and **`date-time`** values render (format)? → `number`: plain digits (`12`) ✅. `select` and `date-time` in a plain cell: not tested yet (here, selects are only `classes` or `…Type` fields).
+- [x] Where exactly do the **`data-aue-*`** attributes sit for grouped cells? → on **each element** (`<h2 data-aue-prop>`, `<p data-richtext-prop>` on every rich-text paragraph, `<a data-aue-prop="…Text">`); the cell `<div>`s have none. A cell with a single text field gets `data-aue-prop` on the cell `<div>` itself. Key-value rows have none.
 - [x] Does **`required`** block publishing? → no, it's a properties-panel validator only (Adobe's list of pre-publish checks doesn't include it).
 - [x] Can an author **clear** a required field? → no: the panel marks it red and doesn't save the empty value; the old value stays stored (tested 2026-12-06).
-- [ ] Does an **empty key-value field** render a row in the editor (on aem.page it renders none)?
-- [ ] Is a required field hidden by its **`condition`** still flagged by the editor?
+- [x] Does an **empty key-value field** render a row in the editor? → no, the row disappears, as on aem.page (tested 2026-12-06).
+- [ ] Is a required field hidden by its **`condition`** still flagged by the editor? (No model here uses `condition` yet; the page-wide check skips hidden fields either way.)
+- [x] When is a model field's **`value`** default stored? → on the component's first save from the panel (any edit), with `modelFields`; a never-edited component lacks it (a new item had no `classes_open`, an edited one has `false`).
 
 ---
 

@@ -4,7 +4,8 @@ Everything needed to work on this project from a fresh machine: how the pieces c
 to run and test locally, how authoring in the Universal Editor reaches the site, and the
 pitfalls already hit on this setup (Windows, PowerShell, Git Bash).
 
-Companion docs: [learning plan](learning-plan.md) · [content modeling cheatsheet](content-modeling-cheatsheet.md)
+Companion docs: [learning plan](learning-plan.md) · [content modeling cheatsheet](content-modeling-cheatsheet.md) ·
+[Universal Editor reference](universal-editor-reference.md)
 
 ---
 
@@ -166,7 +167,12 @@ itself (`/content/<site>/<page>.html`). In devtools, switch the console's contex
 innermost one before running anything against the page; in the outer two,
 `location.pathname` is `/ui` or `/canvas/…`. From there, the page's stored content is one
 request away: `fetch('/content/<site>/<page>/jcr:content.infinity.json')` (author session,
-property names = model field names, unauthored fields absent).
+property names = model field names, unauthored fields absent; a cleared field is deleted,
+so it's absent too). More recipes: [Universal Editor reference](universal-editor-reference.md#9-debugging-recipes).
+
+**After a panel edit the selection is gone:** `editor-support.js` replaces the edited block,
+and the panel shows "No component selected". Select the component again before typing:
+otherwise the keys go to the editor's keyboard shortcuts.
 
 **Detecting the editor in block code:** use `isInEditor(element)` from `scripts/scripts.js`
 (checks for `data-aue-*` instrumentation). When a block replaces an authored element, move
