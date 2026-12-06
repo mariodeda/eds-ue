@@ -121,6 +121,7 @@ $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Env
 | `blocks/<name>/_<name>.json` | Each block's definition, model and filter for the Universal Editor. |
 | `component-definition.json`, `component-models.json`, `component-filters.json` | **Generated** from the partials above by `npm run build:json`. Never edit by hand. |
 | `scripts/vendor/preact.min.js` | **Generated** by `npm run build:vendor` from `tools/build/preact-entry.js`: Preact, Signals and htm in one file, used by the Product Browser block. Rebuild only when upgrading the pinned versions in `package.json`. |
+| `docs/content-modeling-cheatsheet.pdf` | **Generated** by `npm run build:pdf` from the Markdown (`tools/build/build-pdf.mjs`): marked renders it, a local Chrome or Edge prints it headless on A4 (`CHROME_PATH` for another Chromium browser). `npm run build:pdf -- docs/<name>.md` prints any other doc. Rebuild after changing the cheatsheet. |
 | `helix-query.yaml` | Query index (`/query-index.json`): which pages and which properties. |
 | `helix-sitemap.yaml` | Sitemap built from the query index. |
 | `.hlxignore` | Files never served on `aem.page` / `aem.live` (same syntax as `.gitignore`). |
