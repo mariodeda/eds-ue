@@ -790,6 +790,13 @@
         }
       },
       {
+        "component": "aem-content",
+        "name": "detail-page",
+        "label": "Detail page",
+        "description": "Optional: the page with the Product Detail block. Each product then links to it with its id (…?id=12).",
+        "valueType": "string"
+      },
+      {
         "component": "tab",
         "name": "tab-filters",
         "label": "Search and filters"
@@ -960,6 +967,126 @@
     ]
   },
   {
+    "id": "product-detail",
+    "fields": [
+      {
+        "component": "tab",
+        "name": "tab-settings",
+        "label": "Settings"
+      },
+      {
+        "component": "number",
+        "name": "product-id",
+        "label": "Product id",
+        "description": "Leave empty on the template page: the product then comes from the page URL (…/product?id=12). Set it to always show one product.",
+        "valueType": "number",
+        "validation": {
+          "numberMin": 1
+        }
+      },
+      {
+        "component": "tab",
+        "name": "tab-messages",
+        "label": "Messages"
+      },
+      {
+        "component": "text",
+        "name": "loading-message",
+        "label": "Loading message",
+        "description": "Announced to screen readers while the product loads",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "not-found-message",
+        "label": "Not found message",
+        "description": "Shown when the URL has no valid id or the product doesn't exist",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "error-message",
+        "label": "Error message",
+        "description": "Shown when the product can't be loaded (network or server error)",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "retry-label",
+        "label": "Retry button",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "tab",
+        "name": "tab-labels",
+        "label": "Labels"
+      },
+      {
+        "component": "text",
+        "name": "rating-label",
+        "label": "Rating (screen readers)",
+        "description": "{rating} is replaced by the product's rating",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "gallery-label",
+        "label": "Image gallery",
+        "description": "Names the group of image buttons for screen readers",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "image-label",
+        "label": "Image button",
+        "description": "{index} and {count} are replaced; without it the image buttons are left out",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "details-label",
+        "label": "Details heading",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "sku-label",
+        "label": "SKU",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "warranty-label",
+        "label": "Warranty",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "shipping-label",
+        "label": "Shipping",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "returns-label",
+        "label": "Returns",
+        "valueType": "string",
+        "required": true
+      }
+    ]
+  },
+  {
     "id": "product-list",
     "fields": [
       {
@@ -1083,6 +1210,13 @@
           "numberMin": 1,
           "numberMax": 30
         }
+      },
+      {
+        "component": "aem-content",
+        "name": "detail-page",
+        "label": "Detail page",
+        "description": "Optional: the page with the Product Detail block. Each product then links to it with its id (…?id=12).",
+        "valueType": "string"
       }
     ]
   }

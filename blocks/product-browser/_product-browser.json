@@ -61,6 +61,13 @@
           }
         },
         {
+          "component": "aem-content",
+          "name": "detail-page",
+          "label": "Detail page",
+          "description": "Optional: the page with the Product Detail block. Each product then links to it with its id (…?id=12).",
+          "valueType": "string"
+        },
+        {
           "component": "tab",
           "name": "tab-filters",
           "label": "Search and filters"

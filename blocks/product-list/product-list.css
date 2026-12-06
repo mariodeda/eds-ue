@@ -27,7 +27,34 @@
 }
 
 .product-list .product-list-item {
+  position: relative;
   min-width: 0;
+}
+
+/* the title link covers the whole card (one link per card, one tab stop) */
+.product-list .product-list-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.product-list .product-list-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.product-list .product-list-link:hover {
+  text-decoration: underline;
+}
+
+.product-list .product-list-item:has(.product-list-link:focus-visible) {
+  outline: 2px solid var(--link-color);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+.product-list .product-list-link:focus-visible {
+  outline: none;
 }
 
 /* square box, sized before the image arrives: the image can't shift the layout */

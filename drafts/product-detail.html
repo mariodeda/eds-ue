@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Product detail test</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <script src="/scripts/aem.js" type="module"></script>
+  <script src="/scripts/scripts.js" type="module"></script>
+  <link rel="stylesheet" href="/styles/styles.css"/>
+</head>
+<body>
+  <header></header>
+  <main>
+    <div>
+      <!-- the template page: the back link is default content, the block reads ?id= -->
+      <p><a href="/drafts/product-list">← All products</a></p>
+      <div class="product-detail">
+        <div><div>loading-message</div><div>Loading product…</div></div>
+        <div><div>not-found-message</div><div>This product could not be found.</div></div>
+        <div><div>error-message</div><div>The product could not be loaded.</div></div>
+        <div><div>retry-label</div><div>Try again</div></div>
+        <div><div>rating-label</div><div>Rated {rating} out of 5</div></div>
+        <div><div>gallery-label</div><div>Product images</div></div>
+        <div><div>image-label</div><div>Show image {index} of {count}</div></div>
+        <div><div>details-label</div><div>Product details</div></div>
+        <div><div>sku-label</div><div>SKU</div></div>
+        <div><div>warranty-label</div><div>Warranty</div></div>
+        <div><div>shipping-label</div><div>Shipping</div></div>
+        <div><div>returns-label</div><div>Returns</div></div>
+      </div>
+    </div>
+    <div>
+      <h2>Test cases</h2>
+      <p>Same page, different URLs: <a href="?id=12">?id=12</a>, <a href="?id=1">?id=1</a>,
+        no id (<a href="/drafts/product-detail">not found</a>), <a href="?id=99999">?id=99999</a>,
+        <a href="?id=abc">?id=abc</a>. The error state: block dummyjson.com in DevTools.</p>
+    </div>
+  </main>
+  <footer></footer>
+</body>
+</html>

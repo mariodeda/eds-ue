@@ -1,0 +1,214 @@
+/* Product Detail: one product, with loading, not-found and error states (data-state) */
+
+.product-detail {
+  --product-detail-placeholder: color-mix(in srgb, currentcolor 12%, transparent);
+
+  margin: 24px 0;
+}
+
+.product-detail .product-detail-status {
+  margin: 0;
+  font-size: var(--body-font-size-m);
+}
+
+.product-detail .product-detail-status:focus {
+  outline: none;
+}
+
+/* visually hidden, still read by screen readers */
+.product-detail .product-detail-sr,
+.product-detail:is([data-state="loading"], [data-state="loaded"]) .product-detail-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* editor only: why the template page shows a product */
+.product-detail .product-detail-editor-note {
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  border-left: 4px solid var(--link-color);
+  background-color: var(--light-color);
+  font-size: var(--body-font-size-xs);
+}
+
+.adobe-ue-preview .product-detail .product-detail-editor-note {
+  display: none;
+}
+
+/* mobile first: gallery, then the text */
+.product-detail .product-detail-product {
+  display: grid;
+  gap: 24px;
+}
+
+.product-detail .product-detail-gallery {
+  min-width: 0;
+}
+
+/* square box, sized before the image arrives: the image can't shift the layout */
+.product-detail .product-detail-image {
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+  background-color: var(--light-color);
+}
+
+.product-detail .product-detail-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.product-detail .product-detail-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.product-detail .product-detail-thumbs button {
+  width: 64px;
+  height: 64px;
+  margin: 0;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  overflow: hidden;
+  background-color: var(--light-color);
+  cursor: pointer;
+}
+
+.product-detail .product-detail-thumbs button[aria-pressed="true"] {
+  border-color: var(--link-color);
+}
+
+.product-detail .product-detail-thumbs button:focus-visible {
+  outline: 2px solid var(--link-color);
+  outline-offset: 2px;
+}
+
+.product-detail .product-detail-thumbs img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.product-detail .product-detail-info {
+  min-width: 0;
+}
+
+.product-detail .product-detail-title {
+  margin: 0;
+  font-size: var(--heading-font-size-l);
+  line-height: 1.2;
+}
+
+.product-detail .product-detail-origin {
+  margin: 8px 0 0;
+  color: var(--dark-color);
+  text-transform: capitalize;
+}
+
+.product-detail .product-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 20px;
+  margin: 16px 0 0;
+}
+
+.product-detail .product-detail-price {
+  font-size: var(--heading-font-size-m);
+  font-weight: 700;
+}
+
+.product-detail .product-detail-description {
+  margin: 16px 0 0;
+}
+
+.product-detail .product-detail-specs-title {
+  margin: 32px 0 0;
+  font-size: var(--heading-font-size-s);
+}
+
+.product-detail .product-detail-specs {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 24px;
+  margin: 12px 0 0;
+  font-size: var(--body-font-size-s);
+}
+
+.product-detail .product-detail-specs dt {
+  font-weight: 700;
+}
+
+.product-detail .product-detail-specs dd {
+  margin: 0;
+}
+
+/* placeholders: bars drawn as backgrounds in fixed-height boxes */
+.product-detail .product-detail-skeleton .product-detail-image {
+  background-color: var(--product-detail-placeholder);
+}
+
+.product-detail .product-detail-skeleton :is(.product-detail-title, .product-detail-origin, .product-detail-meta, .product-detail-description) {
+  background-image: linear-gradient(var(--product-detail-placeholder) 0 0);
+  background-repeat: no-repeat;
+  background-size: 100% 0.6lh;
+  background-position: 0 0.2lh;
+}
+
+.product-detail .product-detail-skeleton .product-detail-title {
+  height: 1.2lh;
+  background-size: 80% 0.8lh;
+}
+
+.product-detail .product-detail-skeleton :is(.product-detail-origin, .product-detail-meta) {
+  height: 1lh;
+  background-size: 40% 0.6lh;
+}
+
+.product-detail .product-detail-skeleton .product-detail-description {
+  height: 4lh;
+  background-image: repeating-linear-gradient(
+    var(--product-detail-placeholder) 0 0.6lh,
+    transparent 0.6lh 1lh
+  );
+  background-size: 100% 100%;
+}
+
+.product-detail .product-detail-retry {
+  margin-top: 12px;
+}
+
+/* .button sets display, which would override the hidden attribute */
+.product-detail .product-detail-retry[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .product-detail .product-detail-skeleton {
+    animation: product-detail-pulse 1.5s ease-in-out infinite;
+  }
+}
+
+@keyframes product-detail-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (width >= 900px) {
+  .product-detail .product-detail-product {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 48px;
+    align-items: start;
+  }
+}

@@ -86,7 +86,34 @@
 }
 
 .product-browser .product-browser-item {
+  position: relative;
   min-width: 0;
+}
+
+/* the title link covers the whole card (one link per card, one tab stop) */
+.product-browser .product-browser-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.product-browser .product-browser-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.product-browser .product-browser-link:hover {
+  text-decoration: underline;
+}
+
+.product-browser .product-browser-item:has(.product-browser-link:focus-visible) {
+  outline: 2px solid var(--link-color);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+.product-browser .product-browser-link:focus-visible {
+  outline: none;
 }
 
 .product-browser .product-browser-image {
