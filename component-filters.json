@@ -56,7 +56,10 @@
     "components": [
       "field-lab-item",
       "field-lab-required-a",
-      "field-lab-required-b"
+      "field-lab-required-b",
+      "field-lab-types-c",
+      "field-lab-types-d",
+      "field-lab-types-e"
     ]
   }
 ]

@@ -256,6 +256,51 @@
           }
         },
         {
+          "title": "Field Types C",
+          "id": "field-lab-types-c",
+          "plugins": {
+            "xwalk": {
+              "page": {
+                "resourceType": "core/franklin/components/block/v1/block/item",
+                "template": {
+                  "name": "Field Types C",
+                  "model": "field-lab-types-c"
+                }
+              }
+            }
+          }
+        },
+        {
+          "title": "Field Types D",
+          "id": "field-lab-types-d",
+          "plugins": {
+            "xwalk": {
+              "page": {
+                "resourceType": "core/franklin/components/block/v1/block/item",
+                "template": {
+                  "name": "Field Types D",
+                  "model": "field-lab-types-d"
+                }
+              }
+            }
+          }
+        },
+        {
+          "title": "Field Types E",
+          "id": "field-lab-types-e",
+          "plugins": {
+            "xwalk": {
+              "page": {
+                "resourceType": "core/franklin/components/block/v1/block/item",
+                "template": {
+                  "name": "Field Types E",
+                  "model": "field-lab-types-e"
+                }
+              }
+            }
+          }
+        },
+        {
           "title": "Fragment",
           "id": "fragment",
           "plugins": {

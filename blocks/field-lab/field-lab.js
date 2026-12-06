@@ -15,6 +15,9 @@
  *     date (date-time), count (number)
  *   - two more item types test "required" per field type: Required Types A (number,
  *     select, multiselect, boolean) and Required Types B (image, link, a multi-field);
+ *   - three more cover the rest: Field Types C (date-time with a time, textarea,
+ *     checkbox-group, radio-group), Field Types D (validation rules and readOnly) and
+ *     Field Types E (aem-tag, a non-image reference, required rich text, a time);
  *   - a second definition, field-lab-alias, has the same template name ("Field Lab"): its
  *     class shows whether the block class comes from the definition id or the template name.
  *

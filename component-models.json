@@ -596,6 +596,144 @@
     ]
   },
   {
+    "id": "field-lab-types-c",
+    "fields": [
+      {
+        "component": "date-time",
+        "name": "when",
+        "label": "When",
+        "valueType": "date-time",
+        "description": "A date with a time: which timezone is stored and rendered?"
+      },
+      {
+        "component": "textarea",
+        "name": "notes",
+        "label": "Notes",
+        "valueType": "string",
+        "description": "Plain multi-line text: what happens to the line breaks?"
+      },
+      {
+        "component": "checkbox-group",
+        "name": "choices",
+        "label": "Choices",
+        "valueType": "string[]",
+        "options": [
+          {
+            "name": "Alpha label",
+            "value": "alpha-value"
+          },
+          {
+            "name": "Beta label",
+            "value": "beta-value"
+          },
+          {
+            "name": "Gamma label",
+            "value": "gamma-value"
+          }
+        ]
+      },
+      {
+        "component": "radio-group",
+        "name": "size",
+        "label": "Size",
+        "valueType": "string",
+        "options": [
+          {
+            "name": "Small label",
+            "value": "small-value"
+          },
+          {
+            "name": "Large label",
+            "value": "large-value"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "field-lab-types-d",
+    "fields": [
+      {
+        "component": "text",
+        "name": "code",
+        "label": "Code",
+        "valueType": "string",
+        "valueFormat": "regexp",
+        "description": "Validation: regExp ^[A-Z]{3}-[0-9]{3}$ with a custom message",
+        "validation": {
+          "regExp": "^[A-Z]{3}-[0-9]{3}$",
+          "customErrorMsg": "Use three capitals, a dash and three digits, e.g. ABC-123"
+        }
+      },
+      {
+        "component": "text",
+        "name": "short",
+        "label": "Short text",
+        "valueType": "string",
+        "description": "Validation: 3 to 10 characters",
+        "validation": {
+          "minLength": 3,
+          "maxLength": 10
+        }
+      },
+      {
+        "component": "number",
+        "name": "amount",
+        "label": "Amount",
+        "valueType": "number",
+        "description": "Validation: 1 to 10",
+        "validation": {
+          "numberMin": 1,
+          "numberMax": 10,
+          "customErrorMsg": "Pick a number from 1 to 10"
+        }
+      },
+      {
+        "component": "text",
+        "name": "fixed",
+        "label": "Fixed",
+        "valueType": "string",
+        "readOnly": true,
+        "value": "Set by the model",
+        "description": "readOnly, with a default value"
+      }
+    ]
+  },
+  {
+    "id": "field-lab-types-e",
+    "fields": [
+      {
+        "component": "aem-tag",
+        "name": "topics",
+        "label": "Topics",
+        "valueType": "string",
+        "multi": true
+      },
+      {
+        "component": "reference",
+        "name": "document",
+        "label": "Document",
+        "valueType": "string",
+        "multi": false,
+        "description": "A reference to a non-image asset (a PDF, a video)"
+      },
+      {
+        "component": "richtext",
+        "name": "body",
+        "label": "Body",
+        "valueType": "string",
+        "required": true,
+        "description": "Required rich text: does a refused empty value slip through with the next edit?"
+      },
+      {
+        "component": "date-time",
+        "name": "at",
+        "label": "At",
+        "valueType": "time"
+      }
+    ]
+  },
+  {
     "id": "fragment",
     "fields": [
       {
