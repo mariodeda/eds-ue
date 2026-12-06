@@ -156,7 +156,7 @@ fields don't stop either.
 **Required fields:** mark a field `"required": true` in the model; the panel shows an
 asterisk and turns red when it's empty, but that's a hint, not a constraint: images,
 multiselects and multi-fields can be emptied, a refused empty value is saved with the
-next edit to the same component, publishing is never blocked, and fields that never had a
+next edit to the same component, editing on the canvas skips the check entirely, publishing is never blocked, and fields that never had a
 value stay empty. The content tree shows none of it. In the editor,
 `scripts/authoring.js` (run by `editor-support.js`) lists the empty required fields of
 every component in a box on its page, section or block, from the stored content. Blocks

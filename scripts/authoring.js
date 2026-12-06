@@ -12,9 +12,10 @@
  * names exactly (no positions, no class-name conversion, grouped and suffixed fields kept
  * apart), and a field that was never filled is simply absent. The editor's "required" is
  * only a hint: images, multiselects and multi-fields can be emptied, a refused empty value
- * is saved along with the next edit to the same component, and fields stay empty when they
- * were added to a model after components existed, when a template has no default for them,
- * or when content was written by imports or APIs. The editor lists none of it; this does.
+ * is saved along with the next edit to the same component, edits on the canvas skip the
+ * check, and fields stay empty when they were added to a model after components existed,
+ * when a template has no default for them, or when content was written by imports or APIs.
+ * The editor lists none of it; this does.
  * See docs/universal-editor-reference.md, sections 5 and 7.
  *
  * Sources, both read the way the editor itself reads them:

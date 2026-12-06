@@ -101,18 +101,22 @@ Start with a letter; then only letters, digits, `_`, `-`, `:`; **at most one `_`
 |---|---|---|
 | `text` | string | plain text. In the browser, `wrapTextNodes()` wraps it in `<p>` ✅ |
 | `text` + `<name>Type` (`h1`–`h6`) | string | `<hN>text</hN>` ✅ |
-| `richtext` | HTML | the HTML as written (`<p>`, `<ul>`, `<h2>`…) ✅ |
-| `reference` (image asset) + `…Alt` | path | `<picture><img src alt></picture>` ✅ |
-| `aem-content` / reference to a non-image / a value starting `http(s)://` or `#` | path or URL | `<a href>…</a>`, using `…Text`, `…Title`, `…Type` if present ✅ |
+| `richtext` | HTML | the HTML as written (`<p>`, `<ul>`, `<h2>`…) ✅, except that a single paragraph arrives without its `<p>` (`wrapTextNodes()` adds it back) ✅ |
+| `textarea` | text with line breaks | plain text, HTML escaped, **line breaks collapsed to spaces** ✅: not for formatted text |
+| `reference` (image asset) + `…Alt` | path | `<picture><img src alt></picture>` ✅ (aem.page: `./media_<hash>` sources, `width`/`height`; the editor shows a Dynamic Media URL) |
+| `aem-content` / reference to a non-image / a value starting `http(s)://` or `#` | path or URL | `<a href>…</a>`, using `…Text`, `…Title`, `…Type` if present ✅. ⚠️ A non-image reference (PDF) publishes its `/content/dam/…` path, which **404s** on aem.page / aem.live ✅. In the editor only, links to any `*.aem.live` / `*.aem.page` page that exists in this site point to this site's page ✅ |
 | `select` | one value | the option's **value** as plain text (`dark-chocolate-value`), never its label ✅. The `classes` field becomes a block class instead ✅ |
 | `multiselect`, `aem-tag`, anything `multi: true` | array | with multi-field **on** (this repo): `<ul><li>value</li>…</ul>` ✅ (values, not labels). With it off: `a,b,c` (comma-separated), unless the first value is an image, link or richtext 📄 |
 | `boolean` | boolean | as a plain field: the text `true` or `false`, or an empty cell if never set ✅ (switching off stores `false`). As `classes_<name>` on a block: `true` adds the `<name>` class ✅. As `classes_<name>` on a container item: `<name>` is added to the item's option cell ✅ (see 6c). In the page model: `<meta content="true">` ✅ |
 | `number` | number | plain digits, e.g. `12`, `3`, and `0` (zero is rendered) ✅ |
 | `date-time` (`valueType: "date"`) | JCR Date | ISO 8601 in UTC, `2026-12-06T00:00:00.000Z` ✅: format it in JS (`timeZone: 'UTC'` for calendar dates) |
+| `date-time` (`valueType: "date-time"` / `"time"`) | string | as stored, **no timezone**: `2026-12-06T09:30:00`, `14:30:00` ✅ (the time the author typed, unconverted) |
+| `checkbox-group` (`valueType: "string[]"`) | array | like a multiselect: `<ul><li>value</li>…</ul>` ✅ |
+| `radio-group` | one value | the value as plain text ✅ |
 | `tab` | — | nothing; it only groups fields into tabs in the properties panel ✅ |
 | `container` with `multi: true` | child nodes `entries/item0`, `item1`… (not an array) ✅ | multi-field rendering; **off by default** for xwalk, needs a config flag ✅. **This repo turns it on** in `xwalk.json` (`multi-field.enabled: true`): `<ul><li>first</li><li>second</li></ul>`, an empty entry renders `<li></li>`, each `<li>` is editable on the canvas ✅ |
 
-Other component types exist (`aem-content-fragment`, `aem-experience-fragment`, `checkbox-group`, `radio-group`, and a multi-line text field). Check the Adobe field-types page in [Sources](#sources) before relying on how they render.
+Other component types exist (`aem-content-fragment`, `aem-experience-fragment`; `aem-tag` is untested here because the instance has no tags). Check the Adobe field-types page in [Sources](#sources) before relying on how they render.
 
 ---
 
@@ -290,6 +294,9 @@ Tick these off as we verify them, and move the answers into the sections above. 
 - [x] Where exactly do the **`data-aue-*`** attributes sit for grouped cells? → on **each element** (`<h2 data-aue-prop>`, `<p data-richtext-prop>` on every rich-text paragraph, `<a data-aue-prop="…Text">`); the cell `<div>`s have none. A cell with a single text field gets `data-aue-prop` on the cell `<div>` itself. Key-value rows have none.
 - [x] Does **`required`** block publishing? → no, it's a properties-panel validator only (Adobe's list of pre-publish checks doesn't include it).
 - [x] Can an author **clear** a required field? → it depends on the type, and **required is a hint, not a constraint** (tested 2026-12-06, Field Lab's Required Types A/B). Text, rich text, number and links: the empty value is refused at that moment. A required **boolean** must be **on** (off is refused). Images, multiselects and multi-fields **can be emptied** (saved, panel turns red or shows only the asterisk). And any refused empty value is **sent along with the next change to another field of the same component**, then saved. See the [Universal Editor reference](universal-editor-reference.md#5-the-properties-panel), section 5.
+- [x] Do **validation rules** (`regExp`, `minLength`/`maxLength`, `numberMin`/`numberMax`, `customErrorMsg`) hold? → only in the panel: invalid values are refused there, but slip through with the next edit to another field, and **editing on the canvas skips every check**, `required` included (tested 2026-12-06).
+- [x] Does **`readOnly`** work? → yes in the panel (typing does nothing); its `value` default is written when the panel opens the component.
+- [x] Does **undo** restore a deleted component? → its values yes, but as a new node with a new name and path.
 - [x] Does the editor show problems in the **content tree**? → no: no icon on components with empty required fields; red only appears in the panel for the selected component. The page-wide check (`scripts/authoring.js`) is the only overview.
 - [x] Does an **empty key-value field** render a row in the editor? → no, the row disappears, as on aem.page (tested 2026-12-06).
 - [x] Is a required field hidden by its **`condition`** still flagged by the editor? → no: hidden means no asterisk, no red, nothing blocked. But a hidden field **keeps its value, which still renders** (see the [Universal Editor reference](universal-editor-reference.md), section 5).

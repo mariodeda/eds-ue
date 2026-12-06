@@ -41,7 +41,10 @@ all this, module 5).
 - **`editor-support.js` is injected by the author**, not by our code ✅:
   `<script src="/content/<site>.resource/scripts/editor-support.js" type="module">`, after
   `scripts.js`. It never reaches aem.page / aem.live, so it's the place for editor-only code.
-  It can run before the blocks are decorated.
+  It can run before the blocks are decorated. Where it comes from ✅: the site's
+  `/conf/<site>/settings/cloudconfigs/edge-delivery-service-configuration` (owner, repo,
+  and `auxiliaryScripts: ["module:scripts/editor-support.js"]`). A project can list more
+  editor-only scripts there.
 - **Mode classes on `<html>`:** `adobe-ue-edit` in Edit mode, `adobe-ue-preview` in
   Preview mode ✅ (the toolbar's play button switches; the page isn't reloaded, so
   anything added in Edit mode stays in the DOM). Hide editor-only aids under
@@ -118,9 +121,20 @@ all this, module 5).
     `modelFields`, is the reference for which fields exist.
   - Default content (`title`, `text`) has **no `model` property**; its model is only in
     `data-aue-model` on the page.
+- **Components added in the editor** also store `aueComponentId` (the definition id,
+  e.g. `field-lab-types-d`) next to `model` and `name` ✅.
+- **Dates with a time are strings** ✅, unlike date-only fields: `date-time` with
+  `valueType: "date-time"` stores `"2026-12-06T09:30:00"` and `valueType: "time"` stores
+  `"14:30:00"` (24-hour). **No timezone and no conversion**: the author typed 9:30 in UTC+1
+  and 9:30 is stored. It's a wall-clock time; the block decides which timezone it means.
+- **`textarea`** stores the text with its line breaks (`"Line one\nLine two"`), HTML
+  typed into it as text. **`checkbox-group`** stores an array of values (ticking another
+  box sends `add /choices/-`, an append), **`radio-group`** a single value; a radio group
+  can't be unset from the panel, a checkbox group has *Clear all*.
 - **References** (`reference`, an image) store the **DAM path** ✅:
   `image: "/content/dam/aem-eds-test/peak-performance.png"`. Picking one also wrote the
-  paired `imageAlt` (as `""`, so absent).
+  paired `imageAlt` (as `""`, so absent). A non-image asset (a PDF) stores its DAM path the
+  same way.
 - **A `multiselect`** stores an array; removing the last value deletes the property ✅.
 - **A multi-field `container`** (`multi: true`) is stored as **child nodes**, one per
   entry, not as an array ✅:
@@ -131,10 +145,12 @@ all this, module 5).
 - **When defaults are written:**
   - The definition's **`template`** values are written **once, when the component is
     created** 📄✅. Fields added to a model later stay empty on existing components.
-  - A model field's **`value`** (the form default) is written on the component's
-    **first save from the panel**, any edit, together with `modelFields` ✅ (observed). Before
-    that it's absent: a new Accordion Item had no `classes_open`; an item that had been
-    edited in the panel stores `classes_open: false`, the model's `value`.
+  - A model field's **`value`** (the form default) is **not** written at creation ✅. It's
+    written by the panel: for Field Types D, **selecting** the new item sent
+    `add /fixed "Set by the model"` at once, before any edit (2026-12-06); a boolean's
+    `value` appeared after the first edit (a new Accordion Item had no `classes_open`, an
+    edited one stores `false`). So a component nobody opened in the panel lacks its
+    defaults.
   - Code reading stored values must treat a missing property like the default.
 
 ## 4. What the editor renders
@@ -165,16 +181,31 @@ browser, `wrapTextNodes()` then wraps bare text in `<p>`):
 | `number` | number | digits: `3`, `0` (zero is rendered, not dropped), `12` |
 | `date-time` (`valueType: "date"`) | JCR Date | ISO 8601 in UTC: `2026-12-06T00:00:00.000Z` |
 | `classes` select / multiselect | value(s) | block classes (`field-lab advanced`); no row |
-| `reference` (image) + `imageAlt` | DAM path | `<picture><img src="/adobe/dynamicmedia/deliver/dm-aid--…/peak-performance.png?…">`: a **Dynamic Media delivery URL** in the editor, not the DAM path |
+| `reference` (image) + `imageAlt` | DAM path | editor: `<picture><img src="/adobe/dynamicmedia/deliver/dm-aid--…/peak-performance.png?…" alt="…">`, a **Dynamic Media delivery URL**; aem.page: the usual EDS `<picture>` with `./media_<hash>.png` sources (webp + png, 600 px breakpoint), `width`/`height`, `loading="lazy"`, and `imageAlt` as `alt` ✅ |
 | `aem-content` + `linkText` | URL or content path | `<a href="https://www.aem.live/docs/">AEM docs</a>`; without `linkText` the link text is the URL; `data-aue-prop="linkText"` sits on the `<a>` |
+| `date-time`, `valueType: "date-time"` / `"time"` | string | the string as stored: `2026-12-06T09:30:00`, `14:30:00` |
+| `textarea` | text with `\n` | the text, **line breaks collapsed to spaces**, HTML escaped (`Line one Line &lt;b&gt;two&lt;/b&gt;`): plain text only |
+| `checkbox-group` (multi-field on) | array of values | `<ul><li>alpha-value</li><li>gamma-value</li></ul>`, like a multiselect |
+| `radio-group` | value | the value as text: `small-value` |
+| `reference` to a non-image (PDF) | DAM path | `<a href="/content/dam/…/dummy-pdf.pdf">/content/dam/…/dummy-pdf.pdf</a>`, on aem.page too, where that path **404s** (see below) |
+| `richtext` | HTML | one paragraph arrives **without its `<p>`** (`<div>Body text</div>`); several keep them (`<div><p>First</p><p>Second</p></div>`). `wrapTextNodes()` then adds the `<p>` back in the browser |
 | `container` with `multi: true` (multi-field on) | child nodes (see section 3) | `<ul><li>First</li><li>Second</li></ul>`; an unfilled entry renders `<li></li>`; each filled `<li>` carries `data-aue-prop="entries/0/entry"` and can be edited on the canvas |
 
-- **Link quirk, unexplained** ✅: exactly `https://www.aem.live/` stored in a link rendered
-  `href="/content/aem-eds-test/index.html"` (the site's own home page), while
-  `https://www.aem.live/docs/`, `https://example.com/` and `https://example.com/docs` kept
-  their href. Some host-to-site mapping on the author applies to that root URL. When a link
-  comes out wrong, compare the stored value with the rendered `href` before suspecting the
-  block.
+- **aem.live / aem.page links become this site's pages, in the editor only** ✅ (explained
+  2026-12-06). The author rewrites a link on an `*.aem.live` or `*.aem.page` host, **any
+  site's**, to the matching page of this site when that path exists here:
+  `https://www.aem.live/` → `/content/aem-eds-test/index.html`,
+  `https://www.aem.live/nav` and `https://main--other-site--someone.aem.page/nav` →
+  `/content/aem-eds-test/nav.html`. Paths that don't exist here (`/docs/`) and other hosts
+  (`https://example.com/nav`) are kept. **aem.page publishes the stored URL unchanged**
+  (`href="https://www.aem.live/"`), so the published link is right; only clicking it in
+  the editor leads to the wrong page. When a link looks wrong, compare the stored value,
+  the editor's `href` and aem.page's.
+- **Non-image references break on the published site** ✅: a PDF picked in a `reference`
+  field publishes as `<a href="/content/dam/…/dummy-pdf.pdf">`, and that path is 404 on
+  aem.page and aem.live: Edge Delivery serves only images it copied into `media_` files,
+  not other DAM assets. For downloads, plan the delivery separately (not verified here:
+  public asset URLs, or the files placed where the site serves them).
 
 - So block JS gets values, not labels: keep the visible wording in CSS/JS or in a text
   field, and map values to labels yourself if you need them.
@@ -199,7 +230,8 @@ browser, `wrapTextNodes()` then wraps bare text in `<p>`):
     component is **selected**, before anything is typed;
   - with tabs, the tab title gets a warning icon (tabs collapse into a menu when there are
     many);
-  - for text and rich text, **an empty value is not saved** at that moment: the old value
+  - for text and rich text, **an empty value typed in the panel is not saved** at that
+    moment (editing on the canvas is different, see below): the old value
     stays stored, `jcr:lastModified` doesn't change, and the canvas keeps the old text. The
     panel keeps showing the invalid field until it gets a value, even after the canvas
     reloads. But see the bypass below: it isn't a guarantee.
@@ -224,6 +256,9 @@ browser, `wrapTextNodes()` then wraps bare text in `<p>`):
     Title. So "the editor refuses to save an empty required field" is true only per
     keystroke; **required is a hint, not a constraint**, and block code must survive every
     required field being empty.
+  - **Editing on the canvas skips every check** ✅: emptying the Field Lab's required Title
+    inline saved `replace /title ""` (property deleted); only then did the panel turn red.
+    Same for validation below.
   - **The content tree shows no warnings** ✅: with Field Lab (empty Note), Required
     Types A (no tags, `enabled` false) and Required Types B (no image, no entries), the tree
     showed no icon on any of them. The tree only lists components and the props editable on
@@ -240,6 +275,30 @@ browser, `wrapTextNodes()` then wraps bare text in `<p>`):
     they're added to a model later, when a template has no default for them, and when
     content comes from imports, APIs or copies. Hence the page-wide check (see
     [section 7](#7-editor-only-code-patterns)).
+- **`validation`** ✅ (Field Types D, 2026-12-06):
+
+  | Rule | Panel | Saved? |
+  |---|---|---|
+  | `valueFormat: "regexp"` + `validation.regExp` + `customErrorMsg` (text) | red, with the custom message | refused |
+  | `validation.minLength` / `maxLength` (text) | red "This field should have between 3 and 10 characters" | refused |
+  | `validation.numberMin` / `numberMax` + `customErrorMsg` (number) | red, custom message | refused; the value was then **dropped** from the field |
+
+  - **Same bypass as `required`:** the refused `abc` (fails the pattern) was saved with the
+    next valid edit to another field (`short`), as its own patch, and rendered.
+  - **Inline editing on the canvas ignores validation:** typing `inline bad` in the Code
+    cell saved it at once (`replace /code`); the panel then showed it in red.
+  - So validation, like `required`, guides authors in the panel; block code must still
+    handle any value.
+- **`readOnly`** ✅: the field shows its value and typing changes nothing (nothing sent). Its
+  `value` default is written when the panel opens the component (section 3), and the text
+  renders like any other field. It's still editable on the canvas if the field carries
+  `data-aue-prop` (a text field does), not tested.
+- **`aem-tag`** 🔎: the picker showed "No tags found", because this instance has no tags at
+  all (`/content/cq:tags` is empty). Testing it needs tags, which are shared across the
+  whole AEM instance.
+- **Rich text** opens in a dialog (format menu, bold/italic/…, lists, links) and saves on
+  *Done*. Emptying a required one is refused, and slips through with the next edit like the
+  others.
 - **Image picker** ✅: *+ Add* on a `reference` field opens the "Content Advisor" asset
   picker (folders under All Assets; freshly uploaded assets show "Processing…" for a while).
 - **`condition`** ✅: a [JSON Logic](https://jsonlogic.com) rule over the component's other
@@ -270,7 +329,11 @@ browser, `wrapTextNodes()` then wraps bare text in `<p>`):
   **Preview** for aem.page. "Publish started successfully" confirms; aem.page had the
   change ~15 s later.
 - **Deleting** a component asks "The selected component will be permanently deleted" ✅.
-  The editor's undo exists, but treat deletes as final.
+  **Undo** (toolbar) brings it back ✅, but as a **new node**: it sends `aue:content-add`
+  with the deleted component's properties as the template, and the author created it under
+  a new name (`item` instead of `field_lab_item_1351084595`) with a new `jcr:created`.
+  Values come back (Count 77 did); anything keyed to the old path (references, analytics,
+  translation) doesn't. Child nodes weren't tested.
 
 ## 6. Events the canvas receives
 
@@ -282,7 +345,7 @@ The editor dispatches these on the instrumented elements in the page, and they b
 | `aue:ui-select` | a component is selected / deselected | `{ prop, resource, selected, type }` |
 | `aue:content-details` | the panel loads the selected component | `{ content, model, request, response }`; `model` was empty here |
 | `aue:content-patch` | a panel field is saved | `{ patch: { name, value }, request, response: { updates: [{ content, … }] } }`, only the changed property |
-| `aue:content-update` | inline edit saved | like patch, with the updated HTML in `response.updates` 🔎 |
+| `aue:content-update` | rich-text inline edit saved (documented) | like patch, with the updated HTML in `response.updates` 🔎 |
 | `aue:content-add` / `-remove` / `-move` / `-copy` | structure changes | request + response with updated HTML 🔎✅ |
 
 - **Read `detail.request.patch`, not `detail.patch`** ✅. The request carries what was
@@ -293,6 +356,10 @@ The editor dispatches these on the instrumented elements in the page, and they b
   one `aue:content-patch` **per changed property**, all with the same request. The
   convenience `detail.patch.{name,value}` can be misleading: when the image was removed
   (`replace /image null`), the event for `image` still showed the old URL.
+- **A plain-text inline edit on the canvas** arrives as `aue:content-patch` too, with
+  `target.prop` set to the field (`code`, `title`) ✅.
+- **Undo after a delete** arrives as `aue:content-add` with the old component as
+  `request.content.xwalk.page.template` ✅.
 - **Multi-field names** in `patch.name` / `target.prop` ✅: `entries` (adding an entry,
   value `[{ entry: "" }]`), `entries/0/entry` (editing one), `entries/0` (removing one).
 - `editor-support.js` listens on `<main>` for the `aue:content-*` events, calls
@@ -452,15 +519,19 @@ nothing else changed.
 
 ## 10. Still unverified
 
-Every question raised so far is answered (2026-12-06). Not tried yet, for a future round
-(add the fields to the Field Lab):
+Round 5 (2026-12-06) answered the field types, validation, `readOnly`, undo and aem.page
+rendering. Left:
 
-- ❓ `date-time` with a time part (`valueType: "date-time"`, `displayFormat`): stored and
-  rendered timezone.
-- ❓ `multiselect` with multi-field **off** (documented: comma-separated text).
-- ❓ `checkbox-group`, `radio-group`, `textarea`, `aem-tag`, `reference` to a non-image.
-- ❓ `validation` (`regExp`, `minLength`, `customErrorMsg`) and `readOnly` in the panel.
-- ❓ Undo after a delete, and what *Publish → Live* does to a page never previewed.
+- ❓ `aem-tag`: needs tags on the instance (none exist here; tags are instance-wide).
+- ❓ `multiselect` with multi-field **off** (documented: comma-separated text). It's a
+  site-wide switch (`xwalk.json`), so testing it changes every block's markup: do it on a
+  separate site.
+- ❓ `displayFormat` / `valueFormat` on `date-time`.
+- ❓ Rich text with `data-richtext-prop` edited on the canvas (the `aue:content-update`
+  path), and whether its required / validation checks are skipped like plain text.
+- ❓ *Publish → Live* on a page never previewed (not tried on purpose: this project
+  publishes to Preview only).
+- ❓ How to deliver non-image assets (PDFs) on Edge Delivery.
 
 When one is answered, move it into the right section above with ✅ and the date.
 
@@ -479,16 +550,22 @@ locally (`drafts/field-lab.html`).
   `date` (date-time), `count` (number). Two more item types test `required` per field
   type: *Required Types A* (`count` number, `flavor` select, `tags` multiselect, `enabled`
   boolean) and *Required Types B* (`image` reference + `imageAlt`, `link` aem-content +
-  `linkText`, `entries` multi-field container of `entry` texts), all required. A second
-  definition, `field-lab-alias`, shares the template name.
+  `linkText`, `entries` multi-field container of `entry` texts), all required. Round 5
+  added *Field Types C* (`when` date-time with time, `notes` textarea, `choices`
+  checkbox-group, `size` radio-group), *Field Types D* (`code` with a pattern, `short` with
+  a length range, `amount` with a number range, `fixed` read-only with a default) and
+  *Field Types E* (`topics` aem-tag, `document` non-image reference, `body` required rich
+  text, `at` time). A second definition, `field-lab-alias`, shares the template name.
 - **On the page:**
   - *Field Lab*: Advanced, Note left **empty on purpose** (a live example of the
     required-field box), Tags Red + Blue; item 1 all set (Dark chocolate, on, 6 Dec 2026,
     3), item 2 the edge cases (Vanilla, switched on then off = `false`, no date, 0), item 3
     never touched; Required Types A with 8, Dark chocolate, **no tags** and Enabled
-    **`false`** (both left by the experiments); Required Types B with the link
-    (`https://www.aem.live/docs/`, "AEM docs") but **no image and one empty entry**. The five
-    empty required fields are live examples for the box;
+    **`false`** (both left by the experiments); Required Types B with the image (alt text
+    set), the link `https://www.aem.live/` ("AEM docs", a live example of the editor-only
+    link rewrite) and **one empty entry**; Field Types C, D and E filled (E's document is
+    `dummy-pdf.pdf` from another folder, no tags). The four empty required fields (Note,
+    A › Tags, A › Enabled, B › Entries) are live examples for the box;
   - *Field Lab (alias test)*: Basic, with a Note typed while Advanced: hidden in the panel,
     still rendered.
 - **To test a new field type:** add it to `_field-lab.json` (the xwalk `max-cells` lint

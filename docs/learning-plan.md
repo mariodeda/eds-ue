@@ -670,8 +670,24 @@ application-centric blocks", keeping simple blocks plain.
     stored node counts as empty when all its own values are; `drafts/required-check.html`
     has both cases.
 
+- *Verified in the editor, round 5 (2026-12-06), Field Types C, D and E plus aem.page:*
+  - **Dates with a time and times are strings without a timezone** (`2026-12-06T09:30:00`,
+    `14:30:00`), unlike date-only fields (JCR Date, midnight UTC).
+  - **Textarea** loses its line breaks in the markup (collapsed to spaces) and escapes HTML;
+    **checkbox-group** renders a `<ul>` of values, **radio-group** its value.
+  - **Validation** (`regExp`, length, number range, custom messages) works in the panel,
+    but like `required` a refused value slips through with the next edit, and **editing on
+    the canvas skips every check**: emptying a required Title inline was saved.
+  - **`readOnly`** blocks typing; a field's `value` default is written when the panel opens
+    the component.
+  - **Undo after delete** re-creates the component with its values, as a new node.
+  - **aem.page vs editor:** images become `./media_<hash>` files with the alt text; the
+    aem.live link rewrite is editor-only; a PDF reference publishes a `/content/dam/…` link
+    that 404s.
+  - Untested: `aem-tag` (no tags on the instance), multi-field off (site-wide switch).
+
 **Open**
-- Nothing open from this module's editor checks. Ideas for later rounds are in the
+- Nothing open from this module's editor checks (the reference's section 10 lists ideas). Ideas for later rounds are in the
   [Universal Editor reference](universal-editor-reference.md), section 10 (date with time,
   checkbox/radio groups, validation rules, …): add them to the Field Lab.
 - To inspect the canvas yourself: open the devtools console, switch its context to the
