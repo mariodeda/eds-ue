@@ -360,7 +360,10 @@ tree doesn't show.
   (section 3). It counts as empty when every entry is empty; namespaced properties
   (`jcr:primaryType`) don't count.
 - Covered by `drafts/required-check.html` (the Field Lab section: one boolean off, one
-  multi-field with two empty entries, each next to a complete item).
+  multi-field with two empty entries, each next to a complete item), and verified in the
+  editor ✅: the Field Lab box gained `Required Types A › Enabled`, and after *Add* on
+  B's Entries (stored `entries: { item0: { jcr:primaryType } }`) it kept listing
+  `Required Types B › Entries`.
 
 ## 8. Content modeling consequences
 
@@ -484,7 +487,7 @@ locally (`drafts/field-lab.html`).
     3), item 2 the edge cases (Vanilla, switched on then off = `false`, no date, 0), item 3
     never touched; Required Types A with 8, Dark chocolate, **no tags** and Enabled
     **`false`** (both left by the experiments); Required Types B with the link
-    (`https://www.aem.live/docs/`, "AEM docs") but **no image and no entries**. The five
+    (`https://www.aem.live/docs/`, "AEM docs") but **no image and one empty entry**. The five
     empty required fields are live examples for the box;
   - *Field Lab (alias test)*: Basic, with a Note typed while Advanced: hidden in the panel,
     still rendered.
