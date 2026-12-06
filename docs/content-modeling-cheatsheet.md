@@ -110,7 +110,7 @@ Start with a letter; then only letters, digits, `_`, `-`, `:`; **at most one `_`
 | `number` | number | plain digits, e.g. `12`, `3`, and `0` (zero is rendered) ✅ |
 | `date-time` (`valueType: "date"`) | JCR Date | ISO 8601 in UTC, `2026-12-06T00:00:00.000Z` ✅: format it in JS (`timeZone: 'UTC'` for calendar dates) |
 | `tab` | — | nothing; it only groups fields into tabs in the properties panel ✅ |
-| `container` with `multi: true` | nested items | multi-field rendering; **off by default** for xwalk, needs a config flag ✅. **This repo turns it on** in `xwalk.json` (`multi-field.enabled: true`). |
+| `container` with `multi: true` | child nodes `entries/item0`, `item1`… (not an array) ✅ | multi-field rendering; **off by default** for xwalk, needs a config flag ✅. **This repo turns it on** in `xwalk.json` (`multi-field.enabled: true`): `<ul><li>first</li><li>second</li></ul>`, an empty entry renders `<li></li>`, each `<li>` is editable on the canvas ✅ |
 
 Other component types exist (`aem-content-fragment`, `aem-experience-fragment`, `checkbox-group`, `radio-group`, and a multi-line text field). Check the Adobe field-types page in [Sources](#sources) before relying on how they render.
 
@@ -238,7 +238,7 @@ What `readBlockConfig` returns for each value cell ✅ (source: `scripts/aem.js`
 5. **One element type per field inside a group** (heading, paragraph, link, image). If two fields would both render as `<p>`, merge them into one richtext field or give one of them a `…Type`.
 6. **Use field collapse** for anything that's an attribute (alt, link text, link title, heading level, button style).
 7. **Put defaults in the definition template** (`"classes": "info"`), so a new instance looks right straight away. The template is written once, at creation; a model field's `value` is the panel's default.
-   - **Mark what must be filled `"required": true`** instead of hardcoding fallbacks in the JS. The panel refuses to save it empty (red field, "Please fill out this field"), but it can't fill fields that never had a value (blocks created before the field existed) and never blocks publishing, so the editor shows a warning box on the block too (`scripts/authoring.js`). A field with a `condition` (JSON Logic, shown only while the rule is true) isn't missing while it's hidden.
+   - **Mark what must be filled `"required": true`** instead of hardcoding fallbacks in the JS. The panel marks it red when empty and refuses an empty text, number or link, but images, multiselects and multi-fields can be emptied, a refused value slips through with the next edit, fields that never had a value stay empty (blocks created before the field existed), and publishing is never blocked, so the editor shows a warning box on the block too (`scripts/authoring.js`). A field with a `condition` (JSON Logic, shown only while the rule is true) isn't missing while it's hidden.
 8. **Plan for growth:** put fields that will grow into a group now, and add new ungrouped fields only at the end.
 9. **Add the block to the section filter** (or to a container's filter).
 10. **Mind the reserved names:** suffix collisions, `classes`, at most one `_`.
@@ -289,7 +289,8 @@ Tick these off as we verify them, and move the answers into the sections above. 
 - [x] How do **`select`**, **`number`** and **`date-time`** values render (format)? → select: the value (not the label); number: digits, `0` included; date-time: ISO 8601 in UTC (see section 5).
 - [x] Where exactly do the **`data-aue-*`** attributes sit for grouped cells? → on **each element** (`<h2 data-aue-prop>`, `<p data-richtext-prop>` on every rich-text paragraph, `<a data-aue-prop="…Text">`); the cell `<div>`s have none. A cell with a single text field gets `data-aue-prop` on the cell `<div>` itself. Key-value rows have none.
 - [x] Does **`required`** block publishing? → no, it's a properties-panel validator only (Adobe's list of pre-publish checks doesn't include it).
-- [x] Can an author **clear** a required field? → no: the panel marks it red and doesn't save the empty value; the old value stays stored (tested 2026-12-06).
+- [x] Can an author **clear** a required field? → it depends on the type, and **required is a hint, not a constraint** (tested 2026-12-06, Field Lab's Required Types A/B). Text, rich text, number and links: the empty value is refused at that moment. A required **boolean** must be **on** (off is refused). Images, multiselects and multi-fields **can be emptied** (saved, panel turns red or shows only the asterisk). And any refused empty value is **sent along with the next change to another field of the same component**, then saved. See the [Universal Editor reference](universal-editor-reference.md#5-the-properties-panel), section 5.
+- [x] Does the editor show problems in the **content tree**? → no: no icon on components with empty required fields; red only appears in the panel for the selected component. The page-wide check (`scripts/authoring.js`) is the only overview.
 - [x] Does an **empty key-value field** render a row in the editor? → no, the row disappears, as on aem.page (tested 2026-12-06).
 - [x] Is a required field hidden by its **`condition`** still flagged by the editor? → no: hidden means no asterisk, no red, nothing blocked. But a hidden field **keeps its value, which still renders** (see the [Universal Editor reference](universal-editor-reference.md), section 5).
 - [x] Does an empty required field block **publishing**? → no, tested: it published to Preview with no warning (2026-12-06).

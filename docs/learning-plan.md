@@ -426,8 +426,8 @@ application-centric blocks", keeping simple blocks plain.
   row from defaults in the JS: an author who cleared "Previous" still saw "Previous" on the
   page, the defaults lived in two places (template and JS), and a missing label on a
   non-English site came out in English. Now the model marks labels required and the block
-  has no fallbacks. `required` stops an author from saving an empty value in the panel,
-  but it can't fill fields that never got one (blocks created before a field existed, or
+  has no fallbacks. `required` stops an author from saving an empty text in the panel (not
+  reliably: see round 4 below), but it can't fill fields that never got one (blocks created before a field existed, or
   without a template default) and doesn't stop publishing, so the editor also shows the
   warning box on the block. On the site, a missing label leaves out what it would
   have filled: no `<label>` (the search input then takes the placeholder as `aria-label`),
@@ -647,8 +647,31 @@ application-centric blocks", keeping simple blocks plain.
     the tabs.
   - Full details: [Universal Editor reference](universal-editor-reference.md).
 
+- *Verified in the editor, round 4 (2026-12-06), `required` per field type (Field Lab's
+  Required Types A and B):*
+  - **Refused when emptied:** text, rich text, number ("Please enter a number"), link
+    (`aem-content`). A select can't be emptied once set (no empty option). A required
+    **boolean must be on**: "This is a mandatory switch", off is refused.
+  - **Saved when emptied:** image (`reference`, red "at least one item" but the property is
+    deleted), multiselect and multi-field container (asterisk only, no red).
+  - **The bypass:** a refused empty value stays in the panel's form and is saved with the
+    next change to another field of the same component (count, boolean and title all went
+    this way); the panel then shows the old value, no red. The page-wide box caught it.
+  - **The content tree shows no warnings** for empty required fields: only the panel does,
+    for the selected component.
+  - **Storage and rendering:** an image stores its DAM path and renders a Dynamic Media
+    `<picture>`; a link renders `<a>` with `linkText` (or the URL); a multi-field container
+    is stored as child nodes (`entries/item0`) and renders a `<ul>`, each `<li>` editable on
+    the canvas. One quirk: the link `https://www.aem.live/` rendered as the site's home page.
+  - **Events:** `detail.request.patch` (JSON Patch ops) is what was sent; `detail.patch` can
+    show a stale value.
+  - **Gaps in our check:** it misses a required boolean set to `false`, and a multi-field
+    whose entries are all empty.
+
 **Open**
-- Nothing open from this module's editor checks. Ideas for later rounds are in the
+- `scripts/authoring.js` doesn't match the editor for required booleans and multi-fields
+  (round 4); see the reference, section 7.
+- Nothing else open from this module's editor checks. Ideas for later rounds are in the
   [Universal Editor reference](universal-editor-reference.md), section 10 (date with time,
   checkbox/radio groups, validation rules, …): add them to the Field Lab.
 - To inspect the canvas yourself: open the devtools console, switch its context to the

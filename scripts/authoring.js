@@ -10,10 +10,12 @@
  *
  * Why stored values and not the markup: the stored properties carry the model's field
  * names exactly (no positions, no class-name conversion, grouped and suffixed fields kept
- * apart), and a field that was never filled is simply absent. The editor refuses to save a
- * required field empty, so what this finds are fields that never got a value: a field
- * added to a model after components existed, a component created without a template
- * default for it, or content written by imports or APIs.
+ * apart), and a field that was never filled is simply absent. The editor's "required" is
+ * only a hint: images, multiselects and multi-fields can be emptied, a refused empty value
+ * is saved along with the next edit to the same component, and fields stay empty when they
+ * were added to a model after components existed, when a template has no default for them,
+ * or when content was written by imports or APIs. The editor lists none of it; this does.
+ * See docs/universal-editor-reference.md, sections 5 and 7.
  *
  * Sources, both read the way the editor itself reads them:
  * - models: the <script type="application/vnd.adobe.aue.model+json"> in the page head;

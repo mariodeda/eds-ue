@@ -118,6 +118,16 @@ all this, module 5).
     `modelFields`, is the reference for which fields exist.
   - Default content (`title`, `text`) has **no `model` property**; its model is only in
     `data-aue-model` on the page.
+- **References** (`reference`, an image) store the **DAM path** ✅:
+  `image: "/content/dam/aem-eds-test/peak-performance.png"`. Picking one also wrote the
+  paired `imageAlt` (as `""`, so absent).
+- **A `multiselect`** stores an array; removing the last value deletes the property ✅.
+- **A multi-field `container`** (`multi: true`) is stored as **child nodes**, one per
+  entry, not as an array ✅:
+  `entries: { "jcr:primaryType": "nt:unstructured", item0: { "jcr:primaryType": …, entry: "First" } }`.
+  An entry added but not filled is an `itemN` node without the property. Removing the last
+  entry deletes the whole `entries` node. Code reading stored content must walk those
+  objects; an `entries` object can exist with only empty entries.
 - **When defaults are written:**
   - The definition's **`template`** values are written **once, when the component is
     created** 📄✅. Fields added to a model later stay empty on existing components.
@@ -155,6 +165,16 @@ browser, `wrapTextNodes()` then wraps bare text in `<p>`):
 | `number` | number | digits: `3`, `0` (zero is rendered, not dropped), `12` |
 | `date-time` (`valueType: "date"`) | JCR Date | ISO 8601 in UTC: `2026-12-06T00:00:00.000Z` |
 | `classes` select / multiselect | value(s) | block classes (`field-lab advanced`); no row |
+| `reference` (image) + `imageAlt` | DAM path | `<picture><img src="/adobe/dynamicmedia/deliver/dm-aid--…/peak-performance.png?…">`: a **Dynamic Media delivery URL** in the editor, not the DAM path |
+| `aem-content` + `linkText` | URL or content path | `<a href="https://www.aem.live/docs/">AEM docs</a>`; without `linkText` the link text is the URL; `data-aue-prop="linkText"` sits on the `<a>` |
+| `container` with `multi: true` (multi-field on) | child nodes (see section 3) | `<ul><li>First</li><li>Second</li></ul>`; an unfilled entry renders `<li></li>`; each filled `<li>` carries `data-aue-prop="entries/0/entry"` and can be edited on the canvas |
+
+- **Link quirk, unexplained** ✅: exactly `https://www.aem.live/` stored in a link rendered
+  `href="/content/aem-eds-test/index.html"` (the site's own home page), while
+  `https://www.aem.live/docs/`, `https://example.com/` and `https://example.com/docs` kept
+  their href. Some host-to-site mapping on the author applies to that root URL. When a link
+  comes out wrong, compare the stored value with the rendered `href` before suspecting the
+  block.
 
 - So block JS gets values, not labels: keep the visible wording in CSS/JS or in a text
   field, and map values to labels yourself if you need them.
@@ -179,18 +199,49 @@ browser, `wrapTextNodes()` then wraps bare text in `<p>`):
     component is **selected**, before anything is typed;
   - with tabs, the tab title gets a warning icon (tabs collapse into a menu when there are
     many);
-  - **an empty value is never saved**, for text and rich text alike: the old value stays
-    stored, `jcr:lastModified` doesn't change, and the canvas keeps the old text. The panel
-    keeps showing the invalid field until it gets a value, even after the canvas reloads.
+  - for text and rich text, **an empty value is not saved** at that moment: the old value
+    stays stored, `jcr:lastModified` doesn't change, and the canvas keeps the old text. The
+    panel keeps showing the invalid field until it gets a value, even after the canvas
+    reloads. But see the bypass below: it isn't a guarantee.
+  - **It depends on the field type** ✅ (Field Lab's Required Types A and B, 2026-12-06):
+
+    | Type | Panel when empty | Emptying it |
+    |---|---|---|
+    | `text`, `richtext` | red "Please fill out this field" | refused (old value stays) |
+    | `number` | red "Please enter a number" | refused |
+    | `select` | red "Please fill out this field" while never set | impossible once set: there's no empty option (unless you add one with value `""`) |
+    | `boolean` | label "Enabled (required)", red "This is a mandatory switch" | **required means it must be on**: switching it off is refused. `false` isn't an answer |
+    | `aem-content` (link) | red "Please fill out this field" | refused |
+    | `reference` (image) | red "This field should have at least one item" (next to "Max 1 items") | **saved**: removing the image stores `replace /image null`, the property is gone, the panel shows red |
+    | `multiselect` | asterisk only, no red | **saved**: removing the last value deletes the property |
+    | `container`, `multi: true` | asterisk only, no red | **saved**: removing the last entry deletes the node; an empty entry counts as an entry |
+
+  - **The bypass: a refused value is sent later** ✅ (seen three times). The refused empty
+    value stays in the panel's form state, and the **next change to any other field of the
+    same component sends it along** and saves it: `count` → `null` (deleted), the boolean
+    → `false`, `title` → `""` (deleted). Afterwards the panel shows the **old** value again,
+    with no red, while the stored property is gone. Our page-wide box caught the deleted
+    Title. So "the editor refuses to save an empty required field" is true only per
+    keystroke; **required is a hint, not a constraint**, and block code must survive every
+    required field being empty.
+  - **The content tree shows no warnings** ✅: with Field Lab (empty Note), Required
+    Types A (no tags, `enabled` false) and Required Types B (no image, no entries), the tree
+    showed no icon on any of them. The tree only lists components and the props editable on
+    the canvas (`Title: Field Lab`, `Link text: AEM docs`). Red appears only in the panel,
+    for the selected component. Nothing in the editor lists a page's problems; that's what
+    the page-wide check is for.
   - It does **not** block *Publish* ✅: a page with a required field shown in red and
     empty published to Preview without any warning, and aem.page got the empty row.
     (`validation.customErrorMsg` replaces the message 📄.)
   - It doesn't block saving the component's **other** fields either ✅: with Note red, Mode,
     Tags and new items still saved.
-  - Takeaway: authors can't blank out a required field, but required fields can still be
-    empty. That happens when a field is added to a model later, when a template has no
-    default for it, and when content comes from imports, APIs or copies. Hence the
-    page-wide check (see [section 7](#7-editor-only-code-patterns)).
+  - Takeaway: required fields can be empty. Authors can empty images, multiselects and
+    multi-fields directly, and any field through the bypass. Fields also stay empty when
+    they're added to a model later, when a template has no default for them, and when
+    content comes from imports, APIs or copies. Hence the page-wide check (see
+    [section 7](#7-editor-only-code-patterns)).
+- **Image picker** ✅: *+ Add* on a `reference` field opens the "Content Advisor" asset
+  picker (folders under All Assets; freshly uploaded assets show "Processing…" for a while).
 - **`condition`** ✅: a [JSON Logic](https://jsonlogic.com) rule over the component's other
   values, e.g. `{ "===": [{ "var": "classes" }, "advanced"] }` (Field Lab's Note). The
   panel shows the field only while the rule is true, and re-evaluates as soon as the
@@ -234,6 +285,16 @@ The editor dispatches these on the instrumented elements in the page, and they b
 | `aue:content-update` | inline edit saved | like patch, with the updated HTML in `response.updates` 🔎 |
 | `aue:content-add` / `-remove` / `-move` / `-copy` | structure changes | request + response with updated HTML 🔎✅ |
 
+- **Read `detail.request.patch`, not `detail.patch`** ✅. The request carries what was
+  actually sent, as JSON Patch operations over the component's properties:
+  `[{ op: "replace", path: "/count", value: 8 }]`, `{ op: "add", path: "/image", value:
+  "/content/dam/…" }`, `{ op: "remove", path: "/tags/0" }`. One save can carry several
+  operations (picking an image adds `/image` and `/imageAlt`), and the editor then fires
+  one `aue:content-patch` **per changed property**, all with the same request. The
+  convenience `detail.patch.{name,value}` can be misleading: when the image was removed
+  (`replace /image null`), the event for `image` still showed the old URL.
+- **Multi-field names** in `patch.name` / `target.prop` ✅: `entries` (adding an entry,
+  value `[{ entry: "" }]`), `entries/0/entry` (editing one), `entries/0` (removing one).
 - `editor-support.js` listens on `<main>` for the `aue:content-*` events, calls
   `event.stopPropagation()`, and re-renders from `response.updates[0].content`: the parent
   block for an item change, the section for a section change, the whole `<main>` for page
@@ -285,7 +346,17 @@ It lists, per block / section / page, the required fields whose stored value is 
 values), skipping fields whose `condition` hides them. Items and default content are listed
 in their block's box ("Accordion Item 3 › Answer"), and page fields at the top of `<main>`.
 Verified ✅: a new Accordion Item gets a box at once, it shrinks as fields are filled and
-goes when the item is deleted, and clicking the box keeps the block selected.
+goes when the item is deleted, and clicking the box keeps the block selected. On the Field
+Lab it lists `Note`, `Required Types A › Tags`, `Required Types B › Image` and
+`Required Types B › Entries`, the problems the content tree doesn't show.
+
+**Known gaps** (found 2026-12-06, not fixed yet), where the check and the editor disagree:
+
+- A **required `boolean` set to `false`**: the editor requires it to be on, the check
+  treats `false` as an answer (it misses `Required Types A › Enabled`).
+- A **required multi-field `container`** whose entries are all empty: stored as an
+  `entries` object with `itemN` children (section 3), which the check counts as filled. An
+  absent `entries` is caught.
 
 ## 8. Content modeling consequences
 
@@ -398,13 +469,19 @@ locally (`drafts/field-lab.html`).
 - **Model:** block fields `classes` (Mode: Basic `""` / Advanced `advanced`), `title`
   (required), `note` (required, shown only in Advanced mode), `tags` (multiselect, labels
   differ from values); items with `flavor` (select), `enabled` (boolean, no default),
-  `date` (date-time), `count` (number). A second definition, `field-lab-alias`, shares the
-  template name.
+  `date` (date-time), `count` (number). Two more item types test `required` per field
+  type: *Required Types A* (`count` number, `flavor` select, `tags` multiselect, `enabled`
+  boolean) and *Required Types B* (`image` reference + `imageAlt`, `link` aem-content +
+  `linkText`, `entries` multi-field container of `entry` texts), all required. A second
+  definition, `field-lab-alias`, shares the template name.
 - **On the page:**
   - *Field Lab*: Advanced, Note left **empty on purpose** (a live example of the
     required-field box), Tags Red + Blue; item 1 all set (Dark chocolate, on, 6 Dec 2026,
     3), item 2 the edge cases (Vanilla, switched on then off = `false`, no date, 0), item 3
-    never touched;
+    never touched; Required Types A with 8, Dark chocolate, **no tags** and Enabled
+    **`false`** (both left by the experiments); Required Types B with the link
+    (`https://www.aem.live/docs/`, "AEM docs") but **no image and no entries**. The four
+    empty required fields are live examples for the box and its gaps;
   - *Field Lab (alias test)*: Basic, with a Note typed while Advanced: hidden in the panel,
     still rendered.
 - **To test a new field type:** add it to `_field-lab.json` (the xwalk `max-cells` lint
