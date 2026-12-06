@@ -6,7 +6,7 @@ through as a learning plan.
 
 - **Set up and run it locally:** [docs/local-setup.md](docs/local-setup.md)
 - **Learning plan and findings:** [docs/learning-plan.md](docs/learning-plan.md)
-- **Content modeling cheatsheet:** [docs/content-modeling-cheatsheet.md](docs/content-modeling-cheatsheet.md) ([PDF](docs/content-modeling-cheatsheet.pdf), snapshot of 2026-12-04: the Markdown is current)
+- **Content modeling cheatsheet:** [docs/content-modeling-cheatsheet.md](docs/content-modeling-cheatsheet.md) ([PDF](docs/content-modeling-cheatsheet.pdf), snapshot of 2026-12-06: the Markdown is current)
 - **Universal Editor reference** (verified editor behaviour, reusable on other EDS + UE projects): [docs/universal-editor-reference.md](docs/universal-editor-reference.md)
 
 ## Environments

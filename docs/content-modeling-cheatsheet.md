@@ -93,6 +93,30 @@ Example: `image, imageAlt, text` → **2 rows**. `classes, content_title, conten
 ### Allowed names (lint `invalid-field-name`) ✅
 Start with a letter; then only letters, digits, `_`, `-`, `:`; **at most one `_`** and **at most one `:`** (`jcr:title` is fine). No spaces.
 
+### Reserved names: names that trigger behaviour ✅
+Most field names just become a row, a cell or a `<meta>`. These do more, because something reads them **by name**: the AEM renderer (author and editor HTML), the EDS pipeline (the aem.page / aem.live `<head>`), `aem.js`, or the boilerplate's blocks. Any other name does nothing by itself: a page field called `pageType` only becomes `<meta name="pagetype">`, and only your code gives it a meaning.
+
+| Name | In which model | Read by | Effect |
+|---|---|---|---|
+| `classes`, `classes_<name>` | block, item | renderer | block classes and no row; on an item, an option cell (see 6c) ✅ |
+| `<base>Alt`, `Text`, `Title`, `Type`, `MimeType` | any | renderer | merged into `<base>`, no row (see Suffixes above) ✅ |
+| `<group>_<field>` | any | renderer | one cell per group (see Groups above) ✅ |
+| `style` | section | `aem.js` `decorateSections()` | section classes (comma-separated values); every **other** section field becomes a `data-<name>` attribute ✅ |
+| `template` | page | renderer **and** `aem.js` | the editor's page-properties model is **`<value>-metadata`** (`<body data-aue-model="product-page-metadata">`), and `<body>` gets the value as a class ✅ (this project, 2026-12-06) |
+| `theme` | page | `aem.js` | `<body>` class, like `template`, comma-separated values allowed ✅ |
+| `jcr:title` | page | renderer, EDS | `<title>`, `og:title`, `twitter:title`; without it, the first `<h1>` ✅ |
+| `jcr:description` | page | renderer, EDS | `description`, `og:description`, `twitter:description`; without it, the first paragraph of 10+ words ✅ |
+| `nav`, `footer` | page | `header.js`, `footer.js` | path of the nav / footer fragment to load instead of `/nav`, `/footer` ✅ |
+| `canonical`, `image`, `tags`, `title:suffix`, `html-title:suffix`, `html-lang`, `hreflang:<lang>`, `json-ld` | page | EDS | special head handling (canonical link, `og:image`, `<html lang>`, …) ✅ docs · 🧪 not tried from a page model here |
+
+**How `template` picks the model**, step by step: the field only writes the string (`template = product-page` on `jcr:content`); the renderer turns it into `data-aue-model="product-page-metadata"`; the editor looks that id up in `component-models.json`. So:
+- every option needs a model with the matching id (`cms-page-metadata`, `product-page-metadata`; share the fields with a `"..."` reference), or the page loses its properties panel;
+- every one of those models must contain the `template` field, or a page can't be switched back.
+
+**`template` is not `cq:template`.** Every page also has `cq:template = /libs/core/franklin/templates/page`: the AEM template it was created from, a classic AEM concept. `template` is a plain property that EDS reads.
+
+AEM also writes metadata nobody models: `modified-time`, `published-time` (and `cq-tags` from `cq:tags`). Don't reuse those names for fields.
+
 ---
 
 ## 5. Value → element (type inference)
@@ -180,10 +204,10 @@ Read it in JS with `readBlockConfig(block)`. Models used **only** as key-value d
 Only `rows`, `columns`, `classes` / `classes_*` are allowed; cells hold default content. ✅
 
 ### f) Section model → section metadata
-Fields render as a `section-metadata` block. `decorateSections()` turns `style` into **section classes** and everything else into `data-*` attributes, then removes the block. ✅
+Fields render as a `section-metadata` block. `decorateSections()` turns `style` into **section classes** and everything else into `data-*` attributes, then removes the block. ✅ See [Reserved names](#reserved-names-names-that-trigger-behaviour-).
 
 ### g) Page model → `<head>`
-Fields become `<meta name="<field>" content="…">`; read them with `getMetadata('<field>')`. Use the `page-metadata` model, or `<template>-metadata` for per-template fields. ✅ The editor picks the model from the page's `template` value, so a `template` select needs one model per option (share the fields with a `"..."` reference), or the page loses its properties panel. ✅
+Fields become `<meta name="<field>" content="…">`; read them with `getMetadata('<field>')`. Use the `page-metadata` model, or `<template>-metadata` for per-template fields. ✅ Some names are reserved (`template`, `theme`, `jcr:title`, `nav`…), and `template` also chooses which of those models the editor uses: see [Reserved names](#reserved-names-names-that-trigger-behaviour-).
 
 ---
 
@@ -245,7 +269,7 @@ What `readBlockConfig` returns for each value cell ✅ (source: `scripts/aem.js`
    - **Mark what must be filled `"required": true`** instead of hardcoding fallbacks in the JS. The panel marks it red when empty and refuses an empty text, number or link, but images, multiselects and multi-fields can be emptied, a refused value slips through with the next edit, fields that never had a value stay empty (blocks created before the field existed), and publishing is never blocked, so the editor shows a warning box on the block too (`scripts/authoring.js`). A field with a `condition` (JSON Logic, shown only while the rule is true) isn't missing while it's hidden.
 8. **Plan for growth:** put fields that will grow into a group now, and add new ungrouped fields only at the end.
 9. **Add the block to the section filter** (or to a container's filter).
-10. **Mind the reserved names:** suffix collisions, `classes`, at most one `_`.
+10. **Mind the reserved names** ([section 4](#reserved-names-names-that-trigger-behaviour-)): suffix collisions, `classes`, at most one `_` in blocks; `style` in sections; `template`, `theme`, `jcr:title`, `nav`, `footer` and the EDS special metadata in pages. Pick a reserved name only for its effect.
 11. **Write a test page** in `drafts/<block>.html` with the predicted HTML, including the edge cases (missing fields, extra rows, no variant).
 
 ---
@@ -301,6 +325,7 @@ Tick these off as we verify them, and move the answers into the sections above. 
 - [x] Does an **empty key-value field** render a row in the editor? → no, the row disappears, as on aem.page (tested 2026-12-06).
 - [x] Is a required field hidden by its **`condition`** still flagged by the editor? → no: hidden means no asterisk, no red, nothing blocked. But a hidden field **keeps its value, which still renders** (see the [Universal Editor reference](universal-editor-reference.md), section 5).
 - [x] Does an empty required field block **publishing**? → no, tested: it published to Preview with no warning (2026-12-06).
+- [x] Does a page field named **`template`** choose the page model? → yes: `template = product-page` renders `<body data-aue-model="product-page-metadata">` and the panel shows that model; the canvas reloads when it changes (tested 2026-12-06). See [Reserved names](#reserved-names-names-that-trigger-behaviour-).
 - [x] When is a model field's **`value`** default stored? → on the component's first save from the panel (any edit), with `modelFields`; a never-edited component lacks it (a new item had no `classes_open`, an edited one has `false`).
 
 ---
@@ -308,6 +333,7 @@ Tick these off as we verify them, and move the answers into the sections above. 
 ## Sources
 
 - aem.live: [Content modeling for AEM authoring](https://www.aem.live/developer/component-model-definitions): type inference, field collapse, element grouping, block shapes, page and section models
+- aem.live: [Special metadata properties](https://www.aem.live/docs/special-metadata-properties): `canonical`, `description`, `image`, `title`, `tags`, `html-lang` and the rest
 - aem.live: [Creating blocks instrumented for the Universal Editor](https://www.aem.live/developer/universal-editor-blocks): the three-step block workflow, `moveInstrumentation`, `?ref=<branch>`
 - aem.live: [David's Model (take 2)](https://www.aem.live/docs/davidsmodel): modeling principles
 - Adobe: [Universal Editor field types](https://experienceleague.adobe.com/en/docs/experience-manager-cloud-service/content/implementing/developing/universal-editor/field-types): every `component` type and field option (validation, conditions, required)

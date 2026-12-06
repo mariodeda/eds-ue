@@ -9,7 +9,7 @@ module maps EDS ideas to their AEM (HTL, Sling, JCR, dialogs) and React equivale
 where the analogy breaks, and ends with a practice exercise.
 
 **Companion docs:** [Local setup](local-setup.md) ·
-[Content modeling cheatsheet](content-modeling-cheatsheet.md) (a [PDF](content-modeling-cheatsheet.pdf) snapshot of 2026-12-04; the Markdown is current) ·
+[Content modeling cheatsheet](content-modeling-cheatsheet.md) (a [PDF](content-modeling-cheatsheet.pdf) snapshot of 2026-12-06; the Markdown is current) ·
 [Universal Editor reference](universal-editor-reference.md) (what the editor verifiably does, collected from the findings below).
 
 ## Progress
