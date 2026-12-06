@@ -494,6 +494,108 @@
     ]
   },
   {
+    "id": "field-lab-required-a",
+    "fields": [
+      {
+        "component": "number",
+        "name": "count",
+        "label": "Count",
+        "valueType": "number",
+        "required": true
+      },
+      {
+        "component": "select",
+        "name": "flavor",
+        "label": "Flavor",
+        "valueType": "string",
+        "required": true,
+        "options": [
+          {
+            "name": "Vanilla label",
+            "value": "vanilla-value"
+          },
+          {
+            "name": "Dark chocolate label",
+            "value": "dark-chocolate-value"
+          }
+        ]
+      },
+      {
+        "component": "multiselect",
+        "name": "tags",
+        "label": "Tags",
+        "valueType": "string",
+        "required": true,
+        "options": [
+          {
+            "name": "Red label",
+            "value": "red-value"
+          },
+          {
+            "name": "Green label",
+            "value": "green-value"
+          }
+        ]
+      },
+      {
+        "component": "boolean",
+        "name": "enabled",
+        "label": "Enabled",
+        "valueType": "boolean",
+        "required": true,
+        "description": "Required boolean: is off a valid answer?"
+      }
+    ]
+  },
+  {
+    "id": "field-lab-required-b",
+    "fields": [
+      {
+        "component": "reference",
+        "name": "image",
+        "label": "Image",
+        "valueType": "string",
+        "multi": false,
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "imageAlt",
+        "label": "Image alt text",
+        "valueType": "string"
+      },
+      {
+        "component": "aem-content",
+        "name": "link",
+        "label": "Link",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "linkText",
+        "label": "Link text",
+        "valueType": "string"
+      },
+      {
+        "component": "container",
+        "name": "entries",
+        "label": "Entries",
+        "multi": true,
+        "required": true,
+        "description": "Required multi-field: what counts as filled?",
+        "fields": [
+          {
+            "component": "text",
+            "name": "entry",
+            "label": "Entry",
+            "valueType": "string"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "fragment",
     "fields": [
       {

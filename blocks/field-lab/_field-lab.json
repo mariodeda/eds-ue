@@ -48,6 +48,36 @@
           }
         }
       }
+    },
+    {
+      "title": "Required Types A",
+      "id": "field-lab-required-a",
+      "plugins": {
+        "xwalk": {
+          "page": {
+            "resourceType": "core/franklin/components/block/v1/block/item",
+            "template": {
+              "name": "Required Types A",
+              "model": "field-lab-required-a"
+            }
+          }
+        }
+      }
+    },
+    {
+      "title": "Required Types B",
+      "id": "field-lab-required-b",
+      "plugins": {
+        "xwalk": {
+          "page": {
+            "resourceType": "core/franklin/components/block/v1/block/item",
+            "template": {
+              "name": "Required Types B",
+              "model": "field-lab-required-b"
+            }
+          }
+        }
+      }
     }
   ],
   "models": [
@@ -157,13 +187,117 @@
           "valueType": "number"
         }
       ]
+    },
+    {
+      "id": "field-lab-required-a",
+      "fields": [
+        {
+          "component": "number",
+          "name": "count",
+          "label": "Count",
+          "valueType": "number",
+          "required": true
+        },
+        {
+          "component": "select",
+          "name": "flavor",
+          "label": "Flavor",
+          "valueType": "string",
+          "required": true,
+          "options": [
+            {
+              "name": "Vanilla label",
+              "value": "vanilla-value"
+            },
+            {
+              "name": "Dark chocolate label",
+              "value": "dark-chocolate-value"
+            }
+          ]
+        },
+        {
+          "component": "multiselect",
+          "name": "tags",
+          "label": "Tags",
+          "valueType": "string",
+          "required": true,
+          "options": [
+            {
+              "name": "Red label",
+              "value": "red-value"
+            },
+            {
+              "name": "Green label",
+              "value": "green-value"
+            }
+          ]
+        },
+        {
+          "component": "boolean",
+          "name": "enabled",
+          "label": "Enabled",
+          "valueType": "boolean",
+          "required": true,
+          "description": "Required boolean: is off a valid answer?"
+        }
+      ]
+    },
+    {
+      "id": "field-lab-required-b",
+      "fields": [
+        {
+          "component": "reference",
+          "name": "image",
+          "label": "Image",
+          "valueType": "string",
+          "multi": false,
+          "required": true
+        },
+        {
+          "component": "text",
+          "name": "imageAlt",
+          "label": "Image alt text",
+          "valueType": "string"
+        },
+        {
+          "component": "aem-content",
+          "name": "link",
+          "label": "Link",
+          "valueType": "string",
+          "required": true
+        },
+        {
+          "component": "text",
+          "name": "linkText",
+          "label": "Link text",
+          "valueType": "string"
+        },
+        {
+          "component": "container",
+          "name": "entries",
+          "label": "Entries",
+          "multi": true,
+          "required": true,
+          "description": "Required multi-field: what counts as filled?",
+          "fields": [
+            {
+              "component": "text",
+              "name": "entry",
+              "label": "Entry",
+              "valueType": "string"
+            }
+          ]
+        }
+      ]
     }
   ],
   "filters": [
     {
       "id": "field-lab",
       "components": [
-        "field-lab-item"
+        "field-lab-item",
+        "field-lab-required-a",
+        "field-lab-required-b"
       ]
     }
   ]

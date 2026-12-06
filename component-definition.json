@@ -226,6 +226,36 @@
           }
         },
         {
+          "title": "Required Types A",
+          "id": "field-lab-required-a",
+          "plugins": {
+            "xwalk": {
+              "page": {
+                "resourceType": "core/franklin/components/block/v1/block/item",
+                "template": {
+                  "name": "Required Types A",
+                  "model": "field-lab-required-a"
+                }
+              }
+            }
+          }
+        },
+        {
+          "title": "Required Types B",
+          "id": "field-lab-required-b",
+          "plugins": {
+            "xwalk": {
+              "page": {
+                "resourceType": "core/franklin/components/block/v1/block/item",
+                "template": {
+                  "name": "Required Types B",
+                  "model": "field-lab-required-b"
+                }
+              }
+            }
+          }
+        },
+        {
           "title": "Fragment",
           "id": "fragment",
           "plugins": {

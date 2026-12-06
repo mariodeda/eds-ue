@@ -13,6 +13,8 @@
  *     tags (multiselect, option labels differ from values)
  *   - item (Field Lab Item): flavor (select), enabled (boolean, no default),
  *     date (date-time), count (number)
+ *   - two more item types test "required" per field type: Required Types A (number,
+ *     select, multiselect, boolean) and Required Types B (image, link, a multi-field);
  *   - a second definition, field-lab-alias, has the same template name ("Field Lab"): its
  *     class shows whether the block class comes from the definition id or the template name.
  *

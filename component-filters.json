@@ -54,7 +54,9 @@
   {
     "id": "field-lab",
     "components": [
-      "field-lab-item"
+      "field-lab-item",
+      "field-lab-required-a",
+      "field-lab-required-b"
     ]
   }
 ]
