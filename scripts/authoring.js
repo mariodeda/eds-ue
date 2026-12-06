@@ -87,7 +87,11 @@ function requiredFields(model) {
     }
     if (!field.required || !field.name) return [];
     return [{
-      name: field.name, label: field.label || field.name, tab, condition: field.condition,
+      name: field.name,
+      label: field.label || field.name,
+      tab,
+      condition: field.condition,
+      component: field.component,
     }];
   });
 }
@@ -139,14 +143,29 @@ function isShown(field, values) {
 
 /**
  * Whether a stored value counts as empty: absent, blank text, rich text without text (e.g.
- * "<p></p>") or a list of empty values. false and 0 are answers, not gaps.
+ * "<p></p>"), a list of empty values, or a node whose own values are all empty. A
+ * multi-field container is stored as child nodes (entries/item0, item1, …), so an entry
+ * added but never filled is a node holding only jcr:primaryType: namespaced properties
+ * (jcr:, sling:, cq:) don't count. 0 and false are values.
  */
 function isEmpty(value) {
   if (value === undefined || value === null) return true;
   if (Array.isArray(value)) return value.every(isEmpty);
+  if (typeof value === 'object') {
+    return Object.entries(value).every(([key, item]) => key.includes(':') || isEmpty(item));
+  }
   if (typeof value !== 'string') return false;
   if (/<(img|picture|video|iframe)\b/i.test(value)) return false;
   return !value.replace(/<[^>]*>/g, '').replace(/&nbsp;|\u00a0/g, ' ').trim();
+}
+
+/**
+ * Whether a required field is missing, as the editor sees it: a required boolean must be on
+ * (the panel says "This is a mandatory switch"), so false is missing too.
+ */
+function isMissing(field, value) {
+  if (field.component === 'boolean') return value !== true && value !== 'true';
+  return isEmpty(value);
 }
 
 /** Where a component's warnings go: blocks and sections get their own box, the page goes
@@ -224,7 +243,7 @@ export default async function checkRequiredFields() {
       const values = nodeAt(content, contentPath, pathOf(element));
       if (!values) return; // not stored (yet): nothing reliable to compare
       const missing = required
-        .filter((field) => isShown(field, values) && isEmpty(values[field.name]));
+        .filter((field) => isShown(field, values) && isMissing(field, values[field.name]));
       if (!missing.length) return;
       const host = hostOf(element, main);
       const prefix = host === element ? '' : nameIn(element, host);

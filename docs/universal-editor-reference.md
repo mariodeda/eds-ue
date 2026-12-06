@@ -342,21 +342,25 @@ worked example. To reuse it in another xwalk project:
 4. Mark fields `"required": true` in the models. No block needs code.
 
 It lists, per block / section / page, the required fields whose stored value is empty
-(absent, blank, rich text without text, a list of empties; `false` and `0` count as
-values), skipping fields whose `condition` hides them. Items and default content are listed
+(absent, blank, rich text without text, a list of empties, a multi-field whose entries
+are all empty; `0` counts as a value) or, for a required `boolean`, not on, as the editor
+requires. It skips fields whose `condition` hides them. Items and default content are listed
 in their block's box ("Accordion Item 3 › Answer"), and page fields at the top of `<main>`.
 Verified ✅: a new Accordion Item gets a box at once, it shrinks as fields are filled and
 goes when the item is deleted, and clicking the box keeps the block selected. On the Field
-Lab it lists `Note`, `Required Types A › Tags`, `Required Types B › Image` and
-`Required Types B › Entries`, the problems the content tree doesn't show.
+Lab it lists `Note`, `Required Types A › Tags`, `Required Types A › Enabled`,
+`Required Types B › Image` and `Required Types B › Entries`, the problems the content
+tree doesn't show.
 
-**Known gaps** (found 2026-12-06, not fixed yet), where the check and the editor disagree:
+**Matching the editor** (fixed 2026-12-06, after round 4 showed the gaps):
 
-- A **required `boolean` set to `false`**: the editor requires it to be on, the check
-  treats `false` as an answer (it misses `Required Types A › Enabled`).
-- A **required multi-field `container`** whose entries are all empty: stored as an
-  `entries` object with `itemN` children (section 3), which the check counts as filled. An
-  absent `entries` is caught.
+- A **required `boolean`** counts as missing unless it's `true`. The editor requires it to
+  be on ("This is a mandatory switch"), so `false` is a gap, not an answer.
+- A **multi-field `container`** is stored as an `entries` node with `itemN` children
+  (section 3). It counts as empty when every entry is empty; namespaced properties
+  (`jcr:primaryType`) don't count.
+- Covered by `drafts/required-check.html` (the Field Lab section: one boolean off, one
+  multi-field with two empty entries, each next to a complete item).
 
 ## 8. Content modeling consequences
 
@@ -480,8 +484,8 @@ locally (`drafts/field-lab.html`).
     3), item 2 the edge cases (Vanilla, switched on then off = `false`, no date, 0), item 3
     never touched; Required Types A with 8, Dark chocolate, **no tags** and Enabled
     **`false`** (both left by the experiments); Required Types B with the link
-    (`https://www.aem.live/docs/`, "AEM docs") but **no image and no entries**. The four
-    empty required fields are live examples for the box and its gaps;
+    (`https://www.aem.live/docs/`, "AEM docs") but **no image and no entries**. The five
+    empty required fields are live examples for the box;
   - *Field Lab (alias test)*: Basic, with a Note typed while Advanced: hidden in the panel,
     still rendered.
 - **To test a new field type:** add it to `_field-lab.json` (the xwalk `max-cells` lint

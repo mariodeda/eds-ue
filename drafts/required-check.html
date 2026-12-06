@@ -95,6 +95,33 @@
         <div><div><h2>Everything required is filled here</h2></div></div>
       </div>
     </div>
+    <div data-aue-resource="urn:aemconnection:/drafts/required-check/jcr:content/root/section_d" data-aue-type="container" data-aue-model="section" data-aue-label="Section">
+      <p>Expected: one box on the Field Lab with "Required Types A 1 › Enabled" (a required
+        boolean that is off) and "Required Types B 1 › Entries" (two entries, both empty).
+        A 2 (on, Count 0) and B 2 (one entry filled) are complete.</p>
+      <div class="field-lab" data-aue-resource="urn:aemconnection:/drafts/required-check/jcr:content/root/section_d/field_lab"
+        data-aue-type="container" data-aue-filter="field-lab" data-aue-model="field-lab" data-aue-label="Field Lab">
+        <div><div>Required types</div></div>
+        <div><div></div></div>
+        <div><div></div></div>
+        <div data-aue-resource="urn:aemconnection:/drafts/required-check/jcr:content/root/section_d/field_lab/required_a_off" data-aue-type="component" data-aue-model="field-lab-required-a" data-aue-label="Required Types A">
+          <div>8</div><div>vanilla-value</div><div><ul><li>red-value</li></ul></div><div>false</div>
+        </div>
+        <div data-aue-resource="urn:aemconnection:/drafts/required-check/jcr:content/root/section_d/field_lab/required_a_on" data-aue-type="component" data-aue-model="field-lab-required-a" data-aue-label="Required Types A">
+          <div>0</div><div>vanilla-value</div><div><ul><li>red-value</li></ul></div><div>true</div>
+        </div>
+        <div data-aue-resource="urn:aemconnection:/drafts/required-check/jcr:content/root/section_d/field_lab/required_b_empty" data-aue-type="component" data-aue-model="field-lab-required-b" data-aue-label="Required Types B">
+          <div><picture><img src="/icons/search.svg" alt=""></picture></div>
+          <div><p><a href="https://example.com/">https://example.com/</a></p></div>
+          <div><ul><li></li><li></li></ul></div>
+        </div>
+        <div data-aue-resource="urn:aemconnection:/drafts/required-check/jcr:content/root/section_d/field_lab/required_b_filled" data-aue-type="component" data-aue-model="field-lab-required-b" data-aue-label="Required Types B">
+          <div><picture><img src="/icons/search.svg" alt=""></picture></div>
+          <div><p><a href="https://example.com/">https://example.com/</a></p></div>
+          <div><ul><li></li><li>Second</li></ul></div>
+        </div>
+      </div>
+    </div>
   </main>
   <footer></footer>
 </body>

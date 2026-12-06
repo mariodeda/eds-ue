@@ -82,6 +82,63 @@
         "classes": "info",
         "content_title": "Everything required is filled here"
       }
+    },
+    "section_d": {
+      "model": "section",
+      "name": "Field Lab",
+      "style": [],
+      "field_lab": {
+        "model": "field-lab",
+        "title": "Required types",
+        "required_a_off": {
+          "model": "field-lab-required-a",
+          "count": 8,
+          "flavor": "vanilla-value",
+          "tags": [
+            "red-value"
+          ],
+          "enabled": false
+        },
+        "required_a_on": {
+          "model": "field-lab-required-a",
+          "count": 0,
+          "flavor": "vanilla-value",
+          "tags": [
+            "red-value"
+          ],
+          "enabled": true
+        },
+        "required_b_empty": {
+          "model": "field-lab-required-b",
+          "image": "/icons/search.svg",
+          "link": "https://example.com/",
+          "entries": {
+            "jcr:primaryType": "nt:unstructured",
+            "item0": {
+              "jcr:primaryType": "nt:unstructured"
+            },
+            "item1": {
+              "jcr:primaryType": "nt:unstructured",
+              "entry": "  "
+            }
+          }
+        },
+        "required_b_filled": {
+          "model": "field-lab-required-b",
+          "image": "/icons/search.svg",
+          "link": "https://example.com/",
+          "entries": {
+            "jcr:primaryType": "nt:unstructured",
+            "item0": {
+              "jcr:primaryType": "nt:unstructured"
+            },
+            "item1": {
+              "jcr:primaryType": "nt:unstructured",
+              "entry": "Second"
+            }
+          }
+        }
+      }
     }
   }
 }

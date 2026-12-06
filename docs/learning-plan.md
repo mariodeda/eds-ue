@@ -665,13 +665,13 @@ application-centric blocks", keeping simple blocks plain.
     the canvas. One quirk: the link `https://www.aem.live/` rendered as the site's home page.
   - **Events:** `detail.request.patch` (JSON Patch ops) is what was sent; `detail.patch` can
     show a stale value.
-  - **Gaps in our check:** it misses a required boolean set to `false`, and a multi-field
-    whose entries are all empty.
+  - **Gaps in our check, fixed:** it missed a required boolean set to `false` and a
+    multi-field whose entries are all empty. Now a required boolean must be `true`, and a
+    stored node counts as empty when all its own values are; `drafts/required-check.html`
+    has both cases.
 
 **Open**
-- `scripts/authoring.js` doesn't match the editor for required booleans and multi-fields
-  (round 4); see the reference, section 7.
-- Nothing else open from this module's editor checks. Ideas for later rounds are in the
+- Nothing open from this module's editor checks. Ideas for later rounds are in the
   [Universal Editor reference](universal-editor-reference.md), section 10 (date with time,
   checkbox/radio groups, validation rules, …): add them to the Field Lab.
 - To inspect the canvas yourself: open the devtools console, switch its context to the
