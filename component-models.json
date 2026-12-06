@@ -15,6 +15,136 @@
         "label": "Description"
       },
       {
+        "component": "select",
+        "valueType": "string",
+        "name": "template",
+        "label": "Page template",
+        "description": "Decides which blocks authors can add to this page. Switching it reloads the editor.",
+        "value": "cms-page",
+        "options": [
+          {
+            "name": "CMS Page",
+            "value": "cms-page"
+          },
+          {
+            "name": "Product Page",
+            "value": "product-page"
+          }
+        ]
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "keywords",
+        "multi": true,
+        "label": "Keywords"
+      },
+      {
+        "component": "boolean",
+        "valueType": "boolean",
+        "name": "hide-header",
+        "label": "Hide header",
+        "description": "Removes the site header and navigation from this page"
+      },
+      {
+        "component": "boolean",
+        "valueType": "boolean",
+        "name": "hide-footer",
+        "label": "Hide footer",
+        "description": "Removes the site footer from this page"
+      }
+    ]
+  },
+  {
+    "id": "cms-page-metadata",
+    "fields": [
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "jcr:title",
+        "label": "Title"
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "jcr:description",
+        "label": "Description"
+      },
+      {
+        "component": "select",
+        "valueType": "string",
+        "name": "template",
+        "label": "Page template",
+        "description": "Decides which blocks authors can add to this page. Switching it reloads the editor.",
+        "value": "cms-page",
+        "options": [
+          {
+            "name": "CMS Page",
+            "value": "cms-page"
+          },
+          {
+            "name": "Product Page",
+            "value": "product-page"
+          }
+        ]
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "keywords",
+        "multi": true,
+        "label": "Keywords"
+      },
+      {
+        "component": "boolean",
+        "valueType": "boolean",
+        "name": "hide-header",
+        "label": "Hide header",
+        "description": "Removes the site header and navigation from this page"
+      },
+      {
+        "component": "boolean",
+        "valueType": "boolean",
+        "name": "hide-footer",
+        "label": "Hide footer",
+        "description": "Removes the site footer from this page"
+      }
+    ]
+  },
+  {
+    "id": "product-page-metadata",
+    "fields": [
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "jcr:title",
+        "label": "Title"
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "jcr:description",
+        "label": "Description"
+      },
+      {
+        "component": "select",
+        "valueType": "string",
+        "name": "template",
+        "label": "Page template",
+        "description": "Decides which blocks authors can add to this page. Switching it reloads the editor.",
+        "value": "cms-page",
+        "options": [
+          {
+            "name": "CMS Page",
+            "value": "cms-page"
+          },
+          {
+            "name": "Product Page",
+            "value": "product-page"
+          }
+        ]
+      },
+      {
         "component": "text",
         "valueType": "string",
         "name": "keywords",

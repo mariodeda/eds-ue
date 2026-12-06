@@ -9,6 +9,7 @@ import {
 } from './aem.js';
 import { decorateRichtext } from './editor-support-rte.js';
 import checkRequiredFields from './authoring.js';
+import applyTemplateFilters from './template-filters.js';
 import { decorateButtons, decorateMain } from './scripts.js';
 
 let promiseChanges$ = Promise.resolve();
@@ -112,9 +113,14 @@ function attachEventListeners(main) {
     event.stopPropagation();
     promiseChanges$ = applyChanges(event);
     const applied = await promiseChanges$;
-    if (!applied) window.location.reload();
+    if (!applied) {
+      window.location.reload();
+      return;
+    }
+    // re-rendered sections come back with the default filter
+    applyTemplateFilters();
     // the change may have filled or emptied a required field, or replaced a block
-    else checkRequiredFields();
+    checkRequiredFields();
   }));
 }
 
@@ -127,6 +133,9 @@ decorateRichtext();
 // for new richtext-instrumented elements. this happens for example when using experimentation.
 const observer = new MutationObserver(() => decorateRichtext());
 observer.observe(document, { attributeFilter: ['data-richtext-prop'], subtree: true });
+
+// limit the blocks authors can add to what the page template allows (scripts/template-filters.js)
+applyTemplateFilters();
 
 // list the empty required fields of every component (scripts/authoring.js)
 checkRequiredFields();

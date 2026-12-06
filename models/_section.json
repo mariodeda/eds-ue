@@ -63,9 +63,18 @@
         "accordion",
         "product-list",
         "product-browser",
-        "product-detail",
         "field-lab",
         "field-lab-alias"
+      ]
+    },
+    {
+      "id": "product-page-section",
+      "components": [
+        "text",
+        "image",
+        "button",
+        "title",
+        "product-detail"
       ]
     }
   ]
