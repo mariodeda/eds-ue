@@ -1,0 +1,56 @@
+.field-lab {
+  margin: 24px 0;
+  border: 2px dashed var(--dark-color);
+  border-radius: 8px;
+  padding: 16px;
+  font-size: var(--body-font-size-xs);
+}
+
+.field-lab .field-lab-caption {
+  margin: 0 0 12px;
+  font-family: monospace;
+  font-weight: bold;
+}
+
+.field-lab .field-lab-row {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+  border-top: 1px solid var(--dark-color);
+  padding-top: 12px;
+}
+
+/* the authored cells, as delivered */
+.field-lab .field-lab-row > div {
+  border: 1px dotted var(--dark-color);
+  padding: 4px 8px;
+  min-height: 1.5em;
+}
+
+.field-lab .field-lab-row > div > :first-child {
+  margin-top: 0;
+}
+
+.field-lab .field-lab-row > div > :last-child {
+  margin-bottom: 0;
+}
+
+.field-lab .field-lab-markup {
+  margin: 0;
+  border-radius: 4px;
+  padding: 8px;
+  background-color: var(--light-color);
+  font-size: var(--body-font-size-xs);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (width >= 900px) {
+  .field-lab .field-lab-row {
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  }
+
+  .field-lab .field-lab-markup {
+    grid-column: 1 / -1;
+  }
+}

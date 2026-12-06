@@ -19,7 +19,9 @@
       "callout",
       "accordion",
       "product-list",
-      "product-browser"
+      "product-browser",
+      "field-lab",
+      "field-lab-alias"
     ]
   },
   {
@@ -47,6 +49,12 @@
       "image",
       "button",
       "title"
+    ]
+  },
+  {
+    "id": "field-lab",
+    "components": [
+      "field-lab-item"
     ]
   }
 ]

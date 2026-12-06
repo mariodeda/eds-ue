@@ -177,6 +177,55 @@
           }
         },
         {
+          "title": "Field Lab",
+          "id": "field-lab",
+          "plugins": {
+            "xwalk": {
+              "page": {
+                "resourceType": "core/franklin/components/block/v1/block",
+                "template": {
+                  "name": "Field Lab",
+                  "model": "field-lab",
+                  "filter": "field-lab",
+                  "title": "Field Lab"
+                }
+              }
+            }
+          }
+        },
+        {
+          "title": "Field Lab (alias test)",
+          "id": "field-lab-alias",
+          "plugins": {
+            "xwalk": {
+              "page": {
+                "resourceType": "core/franklin/components/block/v1/block",
+                "template": {
+                  "name": "Field Lab",
+                  "model": "field-lab",
+                  "filter": "field-lab",
+                  "title": "Field Lab (alias test)"
+                }
+              }
+            }
+          }
+        },
+        {
+          "title": "Field Lab Item",
+          "id": "field-lab-item",
+          "plugins": {
+            "xwalk": {
+              "page": {
+                "resourceType": "core/franklin/components/block/v1/block/item",
+                "template": {
+                  "name": "Field Lab Item",
+                  "model": "field-lab-item"
+                }
+              }
+            }
+          }
+        },
+        {
           "title": "Fragment",
           "id": "fragment",
           "plugins": {
