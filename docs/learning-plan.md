@@ -22,7 +22,7 @@ where the analogy breaks, and ends with a practice exercise.
 | 3 | Styling and performance | ✅ Done (2 lessons deferred) | Tuned fallback fonts, section styles, hero images |
 | 4 | External API with loading states | ✅ Done | Product List block (DummyJSON) |
 | 5 | Pagination and URL state | ✅ Done | Product Browser block (Preact + Signals + htm), page-wide required-field check, Field Lab |
-| 6 | Detail pages | ⬜ To do | |
+| 6 | Detail pages | 🟡 Step 1 built, editor check open | Product Detail block, list → detail links |
 | 7 | Query index | ⬜ To do | |
 | 8 | Authentication (DummyJSON) | ⬜ To do | |
 | 9 | Gated /profile | ⬜ To do | |
@@ -713,6 +713,98 @@ application-centric blocks", keeping simple blocks plain.
 ## Module 6: Detail pages
 
 **Goal:** list → detail navigation, one template page that renders different items.
+
+### Two ways to make a page per product
+
+| | Template page (step 1, built) | JSON2HTML (step 2, planned) |
+|---|---|---|
+| URL | `/products/product?id=12` | `/products/12` (one URL per product) |
+| Where the HTML is made | in the browser: the block fetches the product | at preview time: a Mustache template turns the API's JSON into a page |
+| What a crawler sees | the template page's HTML; the product arrives by JavaScript | the product's own text, title and description in the HTML |
+| Authoring | one page in the Universal Editor: labels, messages, the back link | the template lives in the repo; labels can come from an authored page |
+| Needs | nothing beyond the block | the configuration service (not `fstab.yaml`) and an admin token to set the overlay |
+
+They combine rather than compete: the same `renderProduct(product, labels)` draws the product
+from a fetch now and from JSON2HTML's rows later. JSON2HTML supersedes `?id=` for public pages;
+the template page stays useful in the editor and for previews.
+
+React analogy: the template page is a client-rendered route (`/product/:id` with a
+`useEffect` fetch); JSON2HTML is static generation (`getStaticPaths` + `getStaticProps`),
+except EDS generates on preview, not at build.
+
+### Built (step 1)
+
+- **Product Detail** block (`blocks/product-detail/`): reads the product id from a fixed
+  "Product id" setting or the page URL (`?id=12`), fetches
+  `dummyjson.com/products/{id}?select=…` and renders a gallery (image buttons with
+  `aria-pressed`), the title as the page's `h1`, brand · category, price, rating, stock,
+  description and a details list (SKU, warranty, shipping, returns).
+  - Model: key-value. Settings tab (Product id, optional, minimum 1), Messages and Labels tabs
+    (all required, defaults in the template). No label falls back to text in the code: a
+    missing label leaves its element out (no image buttons without "Image button", no retry
+    button without "Retry button").
+  - States in `data-state`: `loading` (skeleton), `loaded`, `not-found` (no id, a non-numeric
+    id, or DummyJSON's 404) and `error` (network, timeout, 5xx, with retry). The fetch is not
+    awaited in `decorate()`, as in module 4.
+  - Outside the editor it sets `document.title`, the meta description and a canonical with
+    `?id=`; a not-found product adds `<meta name="robots" content="noindex">`.
+  - In the editor, with no id in the URL, it previews product 1 and shows a note saying so
+    (hidden in the editor's preview mode). The head is never changed in the editor.
+- **Product List** and **Product Browser** get an optional **Detail page** setting
+  (`aem-content`). When set, each product title links to it with `?id=`; the link is
+  stretched over the whole card with `::after` (one link and one tab stop per card) and the
+  focus ring is drawn on the card with `:has(:focus-visible)`. Same-origin links stay
+  relative, so they work on localhost, aem.page, aem.live and in the editor.
+- The back link ("← All products") is **default content** on the template page, not a block
+  label: authors edit it like any link and can point it anywhere.
+- Test pages: `drafts/product-detail.html` (try `?id=12`, `?id=1`, no id, `?id=99999`,
+  `?id=abc`), `drafts/product-detail-edge.html` (fixed id beats `?id=`, labels left out), and
+  the `detail-page` row in `drafts/product-list.html` and `drafts/product-browser.html`.
+- AEM pages: `/content/aem-eds-test/products` (for the Product Browser) and
+  `/content/aem-eds-test/products/product` (the template), created from the `page` template
+  that the home page uses.
+
+### Findings
+
+- **Don't noindex the template page.** All products share one document, so a page-level
+  `robots: noindex` would hide every `?id=` URL. The block marks noindex only when the product
+  is missing, and only in the browser.
+- **SEO limits of the template page**, and the reason for step 2: the HTML a crawler fetches
+  is the same for every id (title "Product", no description), and an unknown id answers
+  `200` with a "not found" message (a soft 404). Google renders JavaScript and usually sees
+  the title, canonical and noindex set by the block; other crawlers and AI agents often don't.
+- **The product image is the LCP element**, so it gets `fetchpriority="high"` and no lazy
+  loading, and its box is square before the image arrives (no layout shift). The
+  `preconnect` to `dummyjson.com` and `cdn.dummyjson.com` saves a connection setup on the
+  critical path.
+- **Ids from the URL are untrusted:** only 1–9 digits pass (`/^\d{1,9}$/`), and the response
+  must carry the same id. DummyJSON answers an unknown id with `404` and
+  `{"message":"Product with id 'x' not found"}`, which is the not-found state, not an error.
+- **Creating pages without the wizard:** the Sites console's Create Page wizard posts to
+  `/bin/wcmcommand` with `cmd=createPage`, `parentPath`, `label`, `title` and `template`
+  (`/libs/core/franklin/templates/page`). The same request from the author's own session,
+  with a CSRF token from `/libs/granite/csrf/token.json`, creates the page.
+
+### To verify in the editor
+
+- [ ] Product Detail is in the section's Add menu; a new block gets the template's labels and
+  no warning box; emptying a label shows it in the required-field box.
+- [ ] With no id, the canvas previews product 1 with the editor note; the note is hidden in
+  preview mode.
+- [ ] The Detail page picker (`aem-content`) on Product List / Product Browser: what the row
+  holds (a `/content/...` path or a link) and that the card links work on the canvas.
+- [ ] Preview (aem.page, **not** Live) of `/products` and `/products/product`: the links
+  point to `/products/product?id=…`, and `?id=12`, `?id=99999` and no id behave as locally.
+- [ ] PageSpeed Insights on `/products/product?id=12`.
+
+### Next: step 2, JSON2HTML
+
+Needs the site moved from `fstab.yaml` to the configuration service (the overlay is not
+supported with `fstab.yaml`), then an overlay content source pointing at
+`https://json2html.adobeaem.workers.dev/<org>/<site>/<branch>`, set with an admin
+token. Lookup goes to the overlay first and falls back to the AEM pages. The Mustache
+template, kept in the repo, renders the same block structure the Product Detail block reads
+from rows.
 
 ## Module 7: Query index
 
