@@ -69,62 +69,71 @@
           "component": "text",
           "name": "search-label",
           "label": "Search label",
-          "valueType": "string"
+          "valueType": "string",
+          "required": true
         },
         {
           "component": "text",
           "name": "search-placeholder",
           "label": "Search placeholder",
           "valueType": "string",
-          "description": "Hint inside the empty search field; the search label stays the field name"
+          "description": "Optional. Hint inside the empty search field; the search label stays the field name"
         },
         {
           "component": "text",
           "name": "category-label",
           "label": "Category label",
-          "valueType": "string"
+          "valueType": "string",
+          "required": true
         },
         {
           "component": "text",
           "name": "category-all",
           "label": "All categories option",
-          "valueType": "string"
+          "valueType": "string",
+          "required": true
         },
         {
           "component": "text",
           "name": "sort-label",
           "label": "Sort label",
-          "valueType": "string"
+          "valueType": "string",
+          "required": true
         },
         {
           "component": "text",
           "name": "sort-relevance",
           "label": "Sort option: default order",
-          "valueType": "string"
+          "valueType": "string",
+          "required": true
         },
         {
           "component": "text",
           "name": "sort-price-asc",
           "label": "Sort option: price ascending",
-          "valueType": "string"
+          "valueType": "string",
+          "required": true
         },
         {
           "component": "text",
           "name": "sort-price-desc",
           "label": "Sort option: price descending",
-          "valueType": "string"
+          "valueType": "string",
+          "required": true
         },
         {
           "component": "text",
           "name": "sort-rating",
           "label": "Sort option: rating",
-          "valueType": "string"
+          "valueType": "string",
+          "required": true
         },
         {
           "component": "text",
           "name": "sort-title",
           "label": "Sort option: name",
-          "valueType": "string"
+          "valueType": "string",
+          "required": true
         },
         {
           "component": "tab",
@@ -136,25 +145,29 @@
           "name": "pagination-label",
           "label": "Pagination name",
           "valueType": "string",
+          "required": true,
           "description": "Read by screen readers for the page links"
         },
         {
           "component": "text",
           "name": "previous-label",
           "label": "Previous link",
-          "valueType": "string"
+          "valueType": "string",
+          "required": true
         },
         {
           "component": "text",
           "name": "next-label",
           "label": "Next link",
-          "valueType": "string"
+          "valueType": "string",
+          "required": true
         },
         {
           "component": "text",
           "name": "page-label",
           "label": "Page link name",
           "valueType": "string",
+          "required": true,
           "description": "Read by screen readers; {page} is the page number"
         },
         {
@@ -167,6 +180,7 @@
           "name": "results-message",
           "label": "Results summary",
           "valueType": "string",
+          "required": true,
           "description": "{from} and {to} are the products shown, {count} the total"
         },
         {
@@ -174,31 +188,36 @@
           "name": "loading-message",
           "label": "Loading message",
           "valueType": "string",
+          "required": true,
           "description": "Read by screen readers while products load"
         },
         {
           "component": "text",
           "name": "empty-message",
           "label": "No results message",
-          "valueType": "string"
+          "valueType": "string",
+          "required": true
         },
         {
           "component": "text",
           "name": "error-message",
           "label": "Error message",
-          "valueType": "string"
+          "valueType": "string",
+          "required": true
         },
         {
           "component": "text",
           "name": "retry-label",
           "label": "Retry button",
-          "valueType": "string"
+          "valueType": "string",
+          "required": true
         },
         {
           "component": "text",
           "name": "rating-label",
           "label": "Rating",
           "valueType": "string",
+          "required": true,
           "description": "Read by screen readers; {rating} is the rating"
         },
         {
@@ -206,6 +225,7 @@
           "name": "untitled-label",
           "label": "Fallback product name",
           "valueType": "string",
+          "required": true,
           "description": "Shown if a product has no name"
         }
       ]

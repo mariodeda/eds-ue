@@ -19,14 +19,56 @@
     </div>
     <div>
       <h2>Browse products</h2>
-      <!-- the predicted key-value markup; some labels customised, others left out to test the defaults -->
+      <!-- the predicted key-value markup: every label filled in (as a new block starts),
+           some of them customised -->
       <div class="product-browser">
         <div><div>page-size</div><div>8</div></div>
         <div><div>search-label</div><div>Find a product</div></div>
         <div><div>search-placeholder</div><div>Try "phone" or "Apple"</div></div>
-        <div><div>results-message</div><div>Showing {from}–{to} of {count}</div></div>
+        <div><div>category-label</div><div>Category</div></div>
+        <div><div>category-all</div><div>All categories</div></div>
+        <div><div>sort-label</div><div>Sort by</div></div>
+        <div><div>sort-relevance</div><div>Featured</div></div>
+        <div><div>sort-price-asc</div><div>Price: low to high</div></div>
+        <div><div>sort-price-desc</div><div>Price: high to low</div></div>
+        <div><div>sort-rating</div><div>Top rated</div></div>
+        <div><div>sort-title</div><div>Name: A to Z</div></div>
+        <div><div>pagination-label</div><div>Pagination</div></div>
         <div><div>previous-label</div><div>← Back</div></div>
         <div><div>next-label</div><div>More →</div></div>
+        <div><div>page-label</div><div>Page {page}</div></div>
+        <div><div>results-message</div><div>Showing {from}–{to} of {count}</div></div>
+        <div><div>loading-message</div><div>Loading products…</div></div>
+        <div><div>empty-message</div><div>No products found.</div></div>
+        <div><div>error-message</div><div>Products could not be loaded.</div></div>
+        <div><div>retry-label</div><div>Try again</div></div>
+        <div><div>rating-label</div><div>Rated {rating} out of 5</div></div>
+        <div><div>untitled-label</div><div>Untitled product</div></div>
+      </div>
+    </div>
+    <div>
+      <h2>In the Universal Editor, labels left empty</h2>
+      <p>Simulated editor rendering (data-aue-* on the block): no rows for the category, sort,
+        next and retry labels, so the warning box lists them. URL syncing is off here.</p>
+      <div class="product-browser" data-aue-resource="urn:aemconnection:/drafts/product-browser/block"
+        data-aue-type="component" data-aue-model="product-browser" data-aue-label="Product Browser">
+        <div><div>page-size</div><div>8</div></div>
+        <div><div>search-label</div><div>Find a product</div></div>
+        <div><div>category-all</div><div>All categories</div></div>
+        <div><div>sort-relevance</div><div>Featured</div></div>
+        <div><div>sort-price-asc</div><div>Price: low to high</div></div>
+        <div><div>sort-price-desc</div><div>Price: high to low</div></div>
+        <div><div>sort-rating</div><div>Top rated</div></div>
+        <div><div>sort-title</div><div>Name: A to Z</div></div>
+        <div><div>pagination-label</div><div>Pagination</div></div>
+        <div><div>previous-label</div><div>← Back</div></div>
+        <div><div>page-label</div><div>Page {page}</div></div>
+        <div><div>results-message</div><div>Showing {from}–{to} of {count}</div></div>
+        <div><div>loading-message</div><div>Loading products…</div></div>
+        <div><div>empty-message</div><div>No products found.</div></div>
+        <div><div>error-message</div><div>Products could not be loaded.</div></div>
+        <div><div>rating-label</div><div>Rated {rating} out of 5</div></div>
+        <div><div>untitled-label</div><div>Untitled product</div></div>
       </div>
     </div>
   </main>

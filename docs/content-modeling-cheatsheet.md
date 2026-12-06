@@ -221,6 +221,8 @@ What `readBlockConfig` returns for each value cell ✅ (source: `scripts/aem.js`
 | Remove a `classes` option | old value kept | old class still rendered | old class | ⚠️ JS and CSS need a fallback (callout defaults to `info`) |
 | Rename the block (id / name) | existing instances keep the old name | old class → old folder (404) | old class | ❌ existing blocks lose their JS and CSS |
 
+| Add a **required** field | untouched | row missing on existing instances | row missing | ⚠️ existing instances stay empty: `template` defaults only fill new ones, and `required` doesn't block publishing |
+
 > The safe changes all **add**. Breaking changes need a plan: migrate the content (or update it in the Universal Editor), republish the affected pages, and accept both HTML structures in the meantime.
 
 ---
@@ -233,7 +235,8 @@ What `readBlockConfig` returns for each value cell ✅ (source: `scripts/aem.js`
 4. **Variants go in `classes`** (select or multiselect, or `classes_<flag>` booleans), never as a content field.
 5. **One element type per field inside a group** (heading, paragraph, link, image). If two fields would both render as `<p>`, merge them into one richtext field or give one of them a `…Type`.
 6. **Use field collapse** for anything that's an attribute (alt, link text, link title, heading level, button style).
-7. **Put defaults in the definition template** (`"classes": "info"`), so a new instance looks right straight away.
+7. **Put defaults in the definition template** (`"classes": "info"`), so a new instance looks right straight away. The template is written once, at creation; a model field's `value` is the panel's default.
+   - **Mark what must be filled `"required": true`** instead of hardcoding fallbacks in the JS. It flags the field in the panel but never blocks publishing, so the editor shows a warning box on the block too (`scripts/authoring.js`). A field with a `condition` (JSON Logic, shown only while the rule is true) isn't missing while it's hidden.
 8. **Plan for growth:** put fields that will grow into a group now, and add new ungrouped fields only at the end.
 9. **Add the block to the section filter** (or to a container's filter).
 10. **Mind the reserved names:** suffix collisions, `classes`, at most one `_`.
@@ -283,6 +286,9 @@ Tick these off as we verify them, and move the answers into the sections above.
 - [x] What exact HTML does **`classes` on a container item** produce? → an extra cell `item-name, option…`, always present (see 6c).
 - [ ] How do **`select`**, **`number`** and **`date-time`** values render (format)?
 - [ ] Where exactly do the **`data-aue-*`** attributes sit for grouped cells? On the cell, or on each element?
+- [x] Does **`required`** block publishing? → no, it's a properties-panel validator only (Adobe's list of pre-publish checks doesn't include it).
+- [ ] Does an **empty key-value field** render a row in the editor (on aem.page it renders none)?
+- [ ] Is a required field hidden by its **`condition`** still flagged by the editor?
 
 ---
 

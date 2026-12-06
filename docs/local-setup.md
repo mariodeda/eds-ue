@@ -52,6 +52,16 @@ Access needed:
 - **AEM:** an author account on the AEM as a Cloud Service environment in `fstab.yaml`, with
   the Universal Editor (AEM release 2026.4 or newer).
 
+**Agent skills (optional):** Adobe's official skills for coding agents, installed user-wide:
+
+```bash
+claude plugin marketplace add adobe/skills
+claude plugin install aem-edge-delivery-services@adobe-skills
+claude plugin install aem-eds-content-ops@adobe-skills
+```
+
+Update them with `claude plugin marketplace update adobe-skills`.
+
 ## 3. First-time setup
 
 ```powershell
@@ -139,6 +149,17 @@ in the editor.)
 
 **Publishing content:** in the Universal Editor, *Publish* → **Preview** (to `aem.page`) or
 **Live** (to `aem.live`). Until then, `localhost` and `aem.page` show the previous version.
+
+**Required fields:** mark a field `"required": true` in the model; the editor flags it in
+the panel but still publishes. A key-value block can call `warnMissingFields(block, config)`
+from `scripts/authoring.js` to show the empty required fields in a box on the block (editor
+only), instead of the JS filling in hidden defaults.
+
+**Edit and Preview mode:** the editor sets `adobe-ue-edit` or `adobe-ue-preview` on the
+canvas's `<html>`. Hide authoring aids under `.adobe-ue-preview`.
+
+**Debugging the canvas:** the canvas is an iframe served by the AEM author. In devtools,
+switch the console's context to that iframe before running anything against the page.
 
 **Detecting the editor in block code:** use `isInEditor(element)` from `scripts/scripts.js`
 (checks for `data-aue-*` instrumentation). When a block replaces an authored element, move

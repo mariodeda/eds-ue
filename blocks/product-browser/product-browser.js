@@ -6,7 +6,9 @@
  *
  * Authored structure (see _product-browser.json): a key-value block, one row per setting or
  * label, read by name with readBlockConfig(). Every visible or announced text that doesn't
- * come from the API is authorable; a label left empty has no row and falls back to LABELS.
+ * come from the API is authorable, and the model marks the labels required: the block holds no
+ * fallback texts. A label left empty has no row; in the Universal Editor a warning box lists
+ * it (scripts/authoring.js), on the site that text is simply missing.
  *   <div class="product-browser">
  *     <div><div>page-size</div><div>12</div></div>
  *     <div><div>search-label</div><div>Search products</div></div>
@@ -20,6 +22,7 @@
 
 import { readBlockConfig } from '../../scripts/aem.js';
 import { isInEditor } from '../../scripts/scripts.js';
+import warnMissingFields from '../../scripts/authoring.js';
 import {
   html, render, signal, computed, effect, batch, useRef,
 } from '../../scripts/vendor/preact.min.js';
@@ -30,31 +33,6 @@ const DEFAULT_PAGE_SIZE = 12;
 const MAX_PAGE_SIZE = 30;
 const SEARCH_DELAY_MS = 300;
 const TIMEOUT_MS = 8000;
-
-// default texts, used when a label is missing from the block (keys = model field names)
-const LABELS = {
-  'search-label': 'Search products',
-  'search-placeholder': 'Name, brand…',
-  'category-label': 'Category',
-  'category-all': 'All categories',
-  'sort-label': 'Sort by',
-  'sort-relevance': 'Featured',
-  'sort-price-asc': 'Price: low to high',
-  'sort-price-desc': 'Price: high to low',
-  'sort-rating': 'Top rated',
-  'sort-title': 'Name: A to Z',
-  'pagination-label': 'Pagination',
-  'previous-label': 'Previous',
-  'next-label': 'Next',
-  'page-label': 'Page {page}',
-  'results-message': '{from}–{to} of {count} products',
-  'loading-message': 'Loading products…',
-  'empty-message': 'No products found.',
-  'error-message': 'Products could not be loaded.',
-  'retry-label': 'Try again',
-  'rating-label': 'Rated {rating} out of 5',
-  'untitled-label': 'Untitled product',
-};
 
 // sort options: the URL value, and what DummyJSON needs for it ({} = the API's own order)
 const SORTS = {
@@ -70,8 +48,8 @@ const price = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD
 
 let instanceCount = 0;
 
-/** Fills {placeholders} in an authored label. */
-const format = (template, values) => template.replace(
+/** Fills {placeholders} in an authored label; a missing label stays missing (undefined). */
+const format = (template, values) => template?.replace(
   /\{(\w+)\}/g,
   (match, key) => (Object.hasOwn(values, key) ? values[key] : match),
 );
@@ -85,18 +63,19 @@ const isHttpsUrl = (value) => {
 };
 
 /**
- * Reads page size and labels from the key-value rows, with defaults for anything missing.
+ * Reads page size and labels from the key-value rows. Labels have no defaults here: a missing
+ * one is undefined, and the components leave out what it would have filled (the model's
+ * template pre-fills new blocks instead). The page size is a setting, kept within 1–30.
  * @param {Element} block
  */
 function getConfig(block) {
   const config = readBlockConfig(block);
-  const labels = Object.fromEntries(Object.entries(LABELS).map(([key, fallback]) => {
-    const value = typeof config[key] === 'string' ? config[key].trim() : '';
-    return [key, value || fallback];
-  }));
+  const labels = Object.fromEntries(Object.entries(config)
+    .filter(([key, value]) => key !== 'page-size' && typeof value === 'string' && value.trim())
+    .map(([key, value]) => [key, value.trim()]));
   const size = Number.parseInt(config['page-size'], 10);
   const pageSize = Number.isInteger(size) ? Math.min(Math.max(size, 1), MAX_PAGE_SIZE) : 0;
-  return { labels, pageSize: pageSize || DEFAULT_PAGE_SIZE };
+  return { config, labels, pageSize: pageSize || DEFAULT_PAGE_SIZE };
 }
 
 /* ---------- URL state ---------- */
@@ -219,7 +198,7 @@ function createStore({ labels, pageSize, syncUrl }) {
     const from = (shownPage.value - 1) * pageSize + 1;
     return format(labels['results-message'], {
       from, to: from + products.value.length - 1, count: total.value,
-    });
+    }) ?? '';
   });
   // what screen readers hear in the live region
   const announcement = computed(() => ({
@@ -227,7 +206,7 @@ function createStore({ labels, pageSize, syncUrl }) {
     loaded: summary.value,
     empty: labels['empty-message'],
     error: labels['error-message'],
-  }[status.value]));
+  }[status.value] ?? ''));
 
   const currentFilters = () => Object.fromEntries(
     Object.entries(filters).map(([key, value]) => [key, value.peek()]),
@@ -376,13 +355,14 @@ function Toolbar({ store, labels, id }) {
     <form class="product-browser-toolbar" role="search"
       onSubmit=${(event) => { event.preventDefault(); actions.search(); }}>
       <div class="product-browser-field product-browser-search">
-        <label for=${`${id}-search`}>${labels['search-label']}</label>
+        ${labels['search-label'] && html`<label for=${`${id}-search`}>${labels['search-label']}</label>`}
         <input id=${`${id}-search`} type="search" autocomplete="off"
           value=${draft.value} placeholder=${labels['search-placeholder']}
+          aria-label=${labels['search-label'] ? undefined : labels['search-placeholder']}
           onInput=${(event) => actions.typeSearch(event.currentTarget.value)} />
       </div>
       <div class="product-browser-field">
-        <label for=${`${id}-category`}>${labels['category-label']}</label>
+        ${labels['category-label'] && html`<label for=${`${id}-category`}>${labels['category-label']}</label>`}
         <select id=${`${id}-category`} value=${filters.category.value}
           onChange=${(event) => actions.setCategory(event.currentTarget.value)}>
           <option value="">${labels['category-all']}</option>
@@ -390,7 +370,7 @@ function Toolbar({ store, labels, id }) {
         </select>
       </div>
       <div class="product-browser-field">
-        <label for=${`${id}-sort`}>${labels['sort-label']}</label>
+        ${labels['sort-label'] && html`<label for=${`${id}-sort`}>${labels['sort-label']}</label>`}
         <select id=${`${id}-sort`} value=${filters.sort.value}
           onChange=${(event) => actions.setSort(event.currentTarget.value)}>
           ${Object.keys(SORTS).map((key) => html`<option key=${key} value=${key}>${labels[`sort-${key}`]}</option>`)}
@@ -417,6 +397,7 @@ function SkeletonCard() {
 
 function ProductCard({ product, labels }) {
   const rating = Number.isFinite(product.rating) ? product.rating.toFixed(1) : '';
+  const ratingText = rating && format(labels['rating-label'], { rating });
   // API text is rendered as text: Preact escapes it, it is never parsed as HTML
   return html`
     <li class="product-browser-item">
@@ -432,7 +413,7 @@ function ProductCard({ product, labels }) {
         ${rating && html`
           <span class="product-browser-rating">
             <span aria-hidden="true">★ ${rating}</span>
-            <span class="product-browser-sr">${format(labels['rating-label'], { rating })}</span>
+            ${ratingText && html`<span class="product-browser-sr">${ratingText}</span>`}
           </span>
         `}
       </p>
@@ -446,13 +427,19 @@ function Results({ store, labels, pageSize }) {
   if (status.value === 'error') {
     return html`
       <div class="product-browser-message">
-        <p>${labels['error-message']}</p>
-        <button type="button" class="button secondary" onClick=${actions.retry}>${labels['retry-label']}</button>
+        ${labels['error-message'] && html`<p>${labels['error-message']}</p>`}
+        ${labels['retry-label'] && html`
+          <button type="button" class="button secondary" onClick=${actions.retry}>${labels['retry-label']}</button>
+        `}
       </div>
     `;
   }
   if (status.value === 'empty') {
-    return html`<div class="product-browser-message"><p>${labels['empty-message']}</p></div>`;
+    return html`
+      <div class="product-browser-message">
+        ${labels['empty-message'] && html`<p>${labels['empty-message']}</p>`}
+      </div>
+    `;
   }
   // first load, or loading after an error / empty result: placeholders
   if (!products.value.length) {
@@ -501,10 +488,13 @@ function Pagination({ store, labels, onNavigate }) {
     const { href } = buildUrl({ ...store.currentFilters(), page });
     return html`<a href=${href} onClick=${onClick} ...${extra}>${text}</a>`;
   };
-  // at the first or last page, previous / next is plain text, not a link to nowhere
-  const step = (page, text, rel) => (page >= 1 && page <= last
-    ? link(page, text, { rel })
-    : html`<span>${text}</span>`);
+  // at the first or last page, previous / next is plain text, not a link to nowhere;
+  // without its label it is left out (an empty link would be a nameless tab stop)
+  const step = (page, text, rel) => {
+    if (!text) return null;
+    const content = page >= 1 && page <= last ? link(page, text, { rel }) : html`<span>${text}</span>`;
+    return html`<li>${content}</li>`;
+  };
   const pageItem = (page, index) => {
     if (page === null) {
       return html`<li key=${`gap-${index}`} class="product-browser-gap" aria-hidden="true">…</li>`;
@@ -520,9 +510,9 @@ function Pagination({ store, labels, onNavigate }) {
     <div class="product-browser-pagination">
       <nav aria-label=${labels['pagination-label']}>
         <ul>
-          <li>${step(current - 1, labels['previous-label'], 'prev')}</li>
+          ${step(current - 1, labels['previous-label'], 'prev')}
           ${pageItems(current, last).map(pageItem)}
-          <li>${step(current + 1, labels['next-label'], 'next')}</li>
+          ${step(current + 1, labels['next-label'], 'next')}
         </ul>
       </nav>
     </div>
@@ -560,7 +550,7 @@ function ProductBrowser({
  * @param {Element} block The block element
  */
 export default function decorate(block) {
-  const { labels, pageSize } = getConfig(block);
+  const { config, labels, pageSize } = getConfig(block);
   // in the Universal Editor the state stays in memory: the editor's frame URL is left alone
   const syncUrl = !isInEditor(block);
   const store = createStore({ labels, pageSize, syncUrl });
@@ -573,6 +563,8 @@ export default function decorate(block) {
   render(html`
     <${ProductBrowser} store=${store} labels=${labels} pageSize=${pageSize} id=${id} block=${block} />
   `, block);
+  // Universal Editor only: list the required labels left empty, at the top of the block
+  warnMissingFields(block, config);
 
   if (!syncUrl) return;
   const onPopState = () => {

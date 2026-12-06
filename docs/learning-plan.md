@@ -352,16 +352,23 @@ application-centric blocks", keeping simple blocks plain.
     Search and filters, Pagination and Messages. Products per page plus **21 authorable
     labels**: everything visible or announced that doesn't come from the API. Labels with
     values use placeholders: `{from}–{to} of {count} products`, `Page {page}`,
-    `Rated {rating} out of 5`. The definition template stores the default texts, so authors
-    see and edit them; the JS has the same defaults for labels without a row.
+    `Rated {rating} out of 5`. The definition template stores the default texts, so new
+    blocks start filled in and authors edit real text. Every label except the search
+    placeholder is `"required": true`; the JS has **no fallback texts**.
   - Category names come from the API (`/products/categories`), fetched once per page.
-- Test page: `drafts/product-browser.html` (custom labels, some left to the defaults).
+- **Authoring aid** `scripts/authoring.js` (`warnMissingFields(block, values)`, styles in
+  `styles/authoring.css`): in the Universal Editor only, a box at the top of the block lists
+  the required fields left empty, as "Tab › Field". It reads "required" from the model itself
+  (the `component-models.json` the editor loads), so the model is the only list. Any
+  key-value block can call it from `decorate`.
+- Test page: `drafts/product-browser.html`: one block with every label (some customised),
+  and one with simulated editor instrumentation and four labels left empty (the warning box).
 
 **Findings**
 - *Labels: key-value, not element grouping.* A group renders as one cell with no field names:
   21 plain text labels would be a run of identical `<p>`s read by position, and one empty
   label shifts every later one. Key-value rows are read by name, an empty label has no row
-  (verified in module 4) and falls back, and the xwalk lint exempts key-value models from the
+  (verified in module 4), and the xwalk lint exempts key-value models from the
   4-cell limit (`max-cells` checks for `key-value` in the definition). UE `tab` fields only
   organise the panel: the lint skips them (`base-rule.js`: "ignore tabs").
 - *No build step for project code.* htm parses tagged templates (`` html`<li>${x}</li>` ``)
@@ -406,6 +413,80 @@ application-centric blocks", keeping simple blocks plain.
   dimmed with `aria-busy`, until the new ones arrive (no flash). Focus moves to the summary
   line and the block scrolls into view, so keyboard users continue from the top of the
   results. A `role="status"` region announces loading, results, empty and error states.
+- *Required fields instead of hidden defaults.* The first version filled a label without a
+  row from defaults in the JS: an author who cleared "Previous" still saw "Previous" on the
+  page, the defaults lived in two places (template and JS), and a missing label on a
+  non-English site came out in English. Now the model marks labels required and the block
+  has no fallbacks. `required` alone flags the field in the panel but doesn't stop
+  publishing, and blocks created before a field existed have no value, so the editor also
+  shows the warning box on the block. On the site, a missing label leaves out what it would
+  have filled: no `<label>` (the search input then takes the placeholder as `aria-label`),
+  no empty message, and no Previous / Next link or retry button without text (an empty link
+  is a nameless tab stop). The page size keeps its default in the JS: it's a setting
+  checked against 1–30, not text.
+- *The warning box and Preact:* the box is prepended to the block after Preact's first render;
+  Preact only diffs the nodes it created, so the box survives re-renders (paging verified).
+  The editor re-decorates the block after each change, so the box updates and disappears once
+  every required field is filled (verified with a simulated re-decoration). It sits in the
+  block's flow (pushes the content down) rather than floating over it: the editor's
+  selection outline still wraps the whole block, and nothing is covered.
+- *Field names vs `readBlockConfig`:* keys go through `toClassName()`, so a field
+  `imageAlt` arrives as `imagealt`. The helper looks each model field up both ways.
+- *Universal Editor facts* (from the AEMCoder agent, checked against aem.live, Adobe's
+  Universal Editor field-types and events references and the xwalk boilerplate source;
+  **?** = not in those sources, to verify in the editor):
+  - `required` is a properties-panel validator; it runs before the other checks, and
+    `validation.customErrorMsg` replaces its message. It does **not** block *Publish →
+    Preview / Live*: Adobe's list of the checks that run before publishing doesn't include
+    it. Documented on text, number, multiselect and date-time fields; other types **?**.
+  - A field added to a model later leaves **existing components empty**. The definition
+    `template` is written once, when a component is created. A model field's `value` is the
+    form's default: if nothing is set, the editor saves that value, so what authors see is
+    what's stored (when that happens for existing components **?**).
+  - `data-aue-model` is on blocks, on each item of a container block and on sections
+    (`section`). Its value is the definition's `template.model`, not necessarily the block
+    name.
+  - `<html>` gets the class `adobe-ue-edit` in Edit mode and `adobe-ue-preview` in Preview
+    mode. `styles/authoring.css` hides the box in Preview mode (not "show only in Edit",
+    so local drafts, which have neither class, still show it).
+  - Events: `aue:content-details` fires when a component is loaded in the properties panel,
+    with its content (and optionally its model), but only for the selected component.
+    `aue:content-patch` carries only the changed property (`patch.name`, `patch.value`).
+  - `editor-support.js` re-decorates the whole parent block when a container item changes,
+    the section when a section changes, and reloads the page when it can't match the
+    element or the response has no content.
+  - **Boilerplate bug, fixed here:** `applyChanges` read `updates.length` without checking
+    that `updates` exists, so a response without updates threw instead of reloading, and
+    the canvas stayed stale. Now `updates?.length`. Worth reporting upstream
+    (adobe-rnd/aem-boilerplate-xwalk).
+  - The editor canvas page is served by the **author** instance, with the author's
+    session: Adobe's "Authoring Governance" example (aem-boilerplate-xwalk PR #81, open)
+    fetches `/libs/granite/security/currentuser.json` from the canvas and hooks its own
+    editor-only script into `editor-support.js`. So reading a component's stored properties
+    with `<path>.json` (Sling's default GET servlet, a GET, no CSRF token) should work. It's
+    Sling behaviour, not a supported API, and fields never authored are simply absent.
+  - Still **?**: the exact `src` of the model script in the head, `window.hlx.codeBasePath`
+    in the editor, whether an empty key-value field renders a row in the editor, how
+    `required` behaves on a field hidden by `condition`.
+- *`condition`* (on a model field): a [JSON Logic](https://jsonlogic.com) rule on the
+  component's other values, e.g. `{ "===": [{ "var": "variant" }, "link"] }`. The panel
+  shows the field only while the rule is true (like `{variant === 'link' && <Field/>}` in
+  React, declared instead of coded). A required field hidden by its condition is not
+  missing, so a generic check has to evaluate conditions first. No model here uses one yet.
+- *Adobe's guidance* (the `ue-component-model` skill): `"key-value": true` "only for
+  configuration-style blocks, never for content", and prefer block options (`classes`) to
+  key-value rows. The Product Browser's labels are interface strings, configuration of the
+  UI rather than page content, so key-value fits; a block's real content still belongs in
+  grouped cells.
+- *Adobe's agent skills:* Adobe publishes official skills at
+  [adobe/skills](https://github.com/adobe/skills) (marketplace `adobe-skills`). Installed
+  user-wide for Claude Code: `aem-edge-delivery-services` (`ue-component-model`,
+  `content-modeling`, `building-blocks`, `testing-blocks`, `code-review`,
+  `content-driven-development`, `aem-cli`, …), `aem-eds-content-ops` (accessibility,
+  Core Web Vitals, performance budget, structured data, …), `aem-forms-edge-delivery-services`,
+  `aem-eds-personalization` (Document Authoring sites only) and `aem-project-management`
+  (its hooks only touch `project-guides/*-GUIDE.md`). They assume a pull-request workflow;
+  this repository's "straight to `main`" rule still applies.
 - *Limits accepted:* one Product Browser per page drives the URL (two would share the same
   parameters); two code styles in one repo; ~9 KB more on pages with the block, so keep it
   out of the first section.
@@ -413,6 +494,29 @@ application-centric blocks", keeping simple blocks plain.
 **Open**
 - Add the block in the Universal Editor, *Publish → Preview*, and check: the key-value markup
   with all labels, that tab fields render no rows, and how the labels look in the panel tabs.
+- In the editor: how `required` shows in the panel, that *Publish* still goes through, and
+  that the warning box appears when a label is cleared (and hides in Preview mode).
+- Answer the remaining **?** in the canvas: open the devtools console, switch its context to
+  the canvas iframe, and run:
+
+  ```js
+  ({
+    modelScript: document.querySelector('script[type="application/vnd.adobe.aue.model+json"]')?.src,
+    codeBasePath: window.hlx?.codeBasePath,
+    htmlClass: document.documentElement.className,
+    blockAttrs: { ...document.querySelector('.product-browser')?.dataset },
+    stored: await fetch(document.querySelector('.product-browser[data-aue-resource]')
+      .dataset.aueResource.replace(/^urn:aemconnection:/, '') + '.json').then((r) => r.status === 200 ? r.json() : r.status),
+    rawRows: new DOMParser().parseFromString(await (await fetch(location.href)).text(), 'text/html')
+      .querySelector('.product-browser')?.children.length,
+  })
+  ```
+
+- **Next: a generic required-field check.** `warnMissingFields` only works for key-value
+  blocks (it reads the rendered rows). The generic version reads the stored properties
+  instead, for every component with `data-aue-model` (blocks, items, sections), from one
+  editor-only pass hooked into `editor-support.js`; blocks then call nothing. It depends on
+  the `<path>.json` check above.
 
 ## Module 6: Detail pages
 
