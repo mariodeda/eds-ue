@@ -6,7 +6,9 @@ built on this repository. Each module ships real code to `main`, is verified on
 
 **Way of working:** the code is written for me, I follow and question everything. Every
 module maps EDS ideas to their AEM (HTL, Sling, JCR, dialogs) and React equivalents, says
-where the analogy breaks, and ends with a practice exercise.
+where the analogy breaks, and ends with a practice exercise. The exercises are mine to do,
+the same way: content model and test page first, predicted markup checked on aem.page, the
+editor and the request timeline as the proof.
 
 **Companion docs:** [Local setup](local-setup.md) ·
 [Content modeling cheatsheet](content-modeling-cheatsheet.md) (a [PDF](content-modeling-cheatsheet.pdf) snapshot of 2026-12-06; the Markdown is current) ·
@@ -65,6 +67,26 @@ loading phases.
 - Metadata precedence: page level, then folder-mapped (deprecated), then bulk metadata sheets.
 - "Chrome" means the UI around the content (header, footer), hence `decoratePageChrome`.
 
+**Practice exercise: a "Hide from search engines" page property**
+
+Make a page property that puts `<meta name="robots" content="noindex">` on the page, with no
+JavaScript at all.
+- Add the field to `models/_page.json` and run `npm run build:json`. The field name becomes the
+  meta name and its value the content, verbatim: choose the field type that can store exactly
+  `noindex` (what would a boolean store?).
+- Switch it on for a test page in the editor and publish to **Preview**.
+- Then open that page with DevTools' Network panel and mark every request as eager, lazy or
+  delayed.
+
+Done when:
+- `curl -s https://main--eds-ue--mariodeda.aem.page/<page> | grep robots` shows `noindex`, and a
+  page with the property off has no robots meta at all (not an empty one).
+- Every request in your list has a phase, and you can say which ones disappear when the page
+  also hides its header.
+
+Stretch: module 6's open item, a noindex for every page under `/fragments/` without editing
+each page (bulk metadata).
+
 ---
 
 ## Module 1: First block and content modeling
@@ -106,6 +128,26 @@ loading phases.
 **Open**
 - Empty-field test (callout cases A–D on a test page) postponed. See section 11 of the
   cheatsheet for the remaining questions.
+
+**Practice exercise: a Quote block**
+
+Design, predict and build a **Quote** block: the quote (rich text), who said it, their role
+and an optional portrait.
+- Content model first ([cheatsheet](content-modeling-cheatsheet.md)): semantic elements in as
+  few cells as make sense, not one cell per field. Then `blocks/quote/_quote.json` with element
+  grouping, add it to the section filter, `npm run build:json`, `npm run lint`.
+- **Before you preview**, write down the exact `.plain.html` you expect for one quote with a
+  portrait and one without.
+- Decorate in place into `<figure>`, `<blockquote>` and `<figcaption>`, keeping the
+  instrumentation where it is.
+
+Done when:
+- The markup on aem.page matches your prediction, or you can explain each difference.
+- No role and no portrait leave no empty elements behind.
+- In the editor the quote text is still editable inline after decoration.
+
+Hint: which field needs `required` because your code tells two elements of the same type
+apart by position?
 
 ---
 
@@ -156,6 +198,24 @@ and as toggles, and an option per item.
 
 **Verified** on aem.page: block toggle (`accordion single`, items grouped and exclusive) and
 item toggle (item 2 open by default).
+
+**Practice exercise: a Timeline block**
+
+A container block whose items are milestones, built like the Accordion.
+- Block options: a `classes` select (vertical, horizontal) and a toggle (`classes_compact`).
+- Item: a date (`date-time`), a title, text and an item toggle **Milestone**
+  (`classes_milestone`).
+- Render an `<ol>` with one `<li>` per item and the date in `<time datetime="…">`.
+
+Done when:
+- In the editor you can add, select and reorder items after decoration
+  (`moveInstrumentation()`).
+- On aem.page the Milestone toggle is read correctly both on and off (remember
+  `accordion-item, open`).
+- An empty timeline shows a placeholder in the editor and nothing on the site.
+
+Hint: how a `date-time` field renders in a cell is already in the Field Lab (module 5): look
+before you write the parser.
 
 ---
 
@@ -271,6 +331,27 @@ API quota was used up)
   answer text. Rule: the first section should hold the LCP element; `waitForFirstImage` only
   makes the first section's image eager.
 
+**Practice exercise: Cards that adapt and stay sharp**
+
+The boilerplate Cards block still has two of this module's findings in it: a hard-coded border
+colour (`#dadada` in `cards.css`) and a single 750 px rendition (`cards.js`) for images drawn
+with `aspect-ratio: 4 / 3` and `object-fit: cover`.
+- Derive the border from the colour tokens, so a Dark section re-themes it.
+- Choose breakpoints from how wide the images are drawn at 412 px and 1280 px, on 1x and 2x
+  screens, then measure instead of guessing.
+- Keep the box sized before the image arrives.
+
+Done when:
+- Cards added to a Dark section of `drafts/section-styles.html` have a visible border and
+  readable text.
+- At 412 px on a 2x screen no card image is upscaled more than ~1.2x (`naturalWidth` against
+  the drawn width × `devicePixelRatio`, in the console).
+- Lighthouse on aem.page: CLS 0, performance still 100, and you can say how many KB the
+  sharper images cost.
+
+Stretch: the deferred heading-order lesson, deriving the callout subtitle's level from the
+title's so authors can't skip one.
+
 ## Module 4: External API with loading states
 
 **Goal:** a block that fetches data client-side, with skeleton loading, error and empty states.
@@ -333,6 +414,24 @@ API quota was used up)
   for it and keep the default.
   Same lesson as module 2: a rule that works on a draft page can fail on the real page.
   And in EDS, when in doubt, keep the block simple and leave structure to the author.
+
+**Practice exercise: a Recipe List block**
+
+Write a **Recipe List** from `dummyjson.com/recipes` (or `/recipes/tag/<tag>`) yourself, with
+Product List closed.
+- Key-value settings: Tag (text) and Number of recipes (1–30).
+- States in `data-state`: loading (placeholders exactly as tall as the result), loaded, empty,
+  and error with a retry button, each announced by a `role="status"` region.
+- Before coding, predict and then check with `curl`: what does an unknown tag return? An
+  unknown recipe id?
+
+Done when:
+- The block is equally tall loading and loaded (`getBoundingClientRect().height` in both).
+- Blocking `dummyjson.com` in DevTools gives the error state and retry recovers; the tag `Nope`
+  gives the empty state, not an error.
+- With Slow 3G a section below the block shows before the API answers (`decorate()` doesn't
+  await the fetch).
+- API text goes in as text only, and only `https:` image URLs are used.
 
 ## Module 5: Pagination and URL state
 
@@ -711,6 +810,24 @@ application-centric blocks", keeping simple blocks plain.
   No box on `/content/aem-eds-test/index` as it stands; a new Accordion Item gets one at
   once, it shrinks as fields are filled and goes when the item is deleted.
 
+**Practice exercise: products per page in the URL**
+
+Add a **Products per page** select to the Product Browser's toolbar, kept in the URL as
+`?limit=`. The authored "Products per page" setting becomes its default.
+- The value is a signal in `createStore()`; the select's label is authorable and required,
+  with a default in the definition template.
+- Invalid values (`?limit=0`, `999`, `abc`) are corrected with `replaceState`. Changing the
+  limit goes back to page 1. Decide between push and replace for the change itself.
+- In the editor the state stays in memory, as for the other filters.
+
+Done when:
+- Back returns to the previous limit, and a copied URL opens the same page of results.
+- `?limit=999` is corrected without adding a history entry.
+- Changing the limit while a slow request runs never shows the old results.
+- Emptying the label in the editor makes the required-field check list it.
+
+Hint: decide what `?page=5&limit=30` should do when there are only two pages.
+
 ## Module 6: Detail pages
 
 **Goal:** list → detail navigation, one template page that renders different items.
@@ -1080,6 +1197,30 @@ template, kept in the repo at `/json2html/product.html` (not `/templates/`, a na
 authored templates), renders `<meta name="template" content="product-page">` and a Product
 Detail block with the product as semantic content (see "Hydration, investigated" above); the
 layout adds the labels and the back link.
+
+### Practice exercise: a second page template
+
+Add a **Recipe Page** template with its own layout page, reusing what this module built.
+- Code: a `recipe-page` option in `models/_page.json`; an entry in `TEMPLATES`
+  (`scripts/scripts.js`) with `layout: '/fragments/recipe-page'` and a `recipe-page-section`
+  filter; a **Recipe Detail** block written with htm (`scripts/vendor/htm-dom.min.js`) that
+  reads `?id=` from `dummyjson.com/recipes/{id}`, with ingredients and steps as lists and every
+  label authorable and required.
+- AEM: `/fragments/recipe-page` (back link and the Recipe Detail labels),
+  `/recipes/recipe` (no content, template Recipe Page), and a detail-page link from the
+  Recipe List of module 4's exercise.
+
+Done when:
+- In the editor the recipe page's Add menu offers only the recipe blocks, and it shows the
+  note and the read-only layout.
+- On aem.page `/recipes/recipe?id=3` shows the layout and the recipe; an unknown id shows the
+  not-found message and adds noindex.
+- In the request timeline the home page still loads no template code, and the recipe page
+  waits one round trip for its layout (`template-layout.js` and the `.plain.html` together).
+- Publishing `/fragments/recipe-page` alone changes a label on every recipe page.
+
+Stretch: when a second template needs its own Mustache file in step 2, what in `TEMPLATES`
+and in the overlay config changes?
 
 ## Module 7: Query index
 
