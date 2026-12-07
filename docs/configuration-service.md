@@ -434,8 +434,17 @@ One commit per group, checked before the next:
    the `sidekick` section), plus `previewHost`, `liveHost`, `contentSourceUrl` and
    `contentSourceType`, which the service adds itself. No cache to wait for: the admin
    service builds this file on request.
-3. `fstab.yaml` → ❓ confirms the config's `content.source` is what's used: edit, publish to
-   Preview, check aem.page; `aem up` still serves the site.
+3. ✅ `fstab.yaml` (commit `83681c6`, 2026-12-07). The admin API's code status for the file
+   is 404 (`GET /code/mariodeda/eds-ue/main/fstab.yaml`; it was never served on aem.page, so a
+   404 there proves nothing). Then a preview of `/` from the signed-in admin tab
+   (`POST /preview/mariodeda/eds-ue/main/`, no content edit needed) returned 200, fetched from
+   `markup:https://author-p88352-e749866.adobeaemcloud.com/bin/franklin.delivery/mariodeda/eds-ue/main/index.html`
+   (the site config's `content.source`), same content bus; aem.page's `last-modified` moved to
+   10:14:32 GMT with the Field Lab lists intact. `aem up` (AEM CLI 16.22.32), restarted
+   without the file, proxies to `main--eds-ue--mariodeda.aem.page` and serves `/` and
+   `/products/product?id=12`.
+   Re-previewing an unchanged page through the API is the way to test the content path when
+   the editor won't (its Preview list skips unchanged pages).
 4. `helix-query.yaml`, `helix-sitemap.yaml` → `content/query.yaml` and `sitemap.yaml` are
    unchanged, and a preview still updates `query-index.json`.
 
