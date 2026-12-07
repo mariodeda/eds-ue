@@ -25,7 +25,7 @@ editor and the request timeline as the proof.
 | 3 | Styling and performance | ✅ Done (2 lessons deferred) | Tuned fallback fonts, section styles, hero images |
 | 4 | External API with loading states | ✅ Done | Product List block (DummyJSON) |
 | 5 | Pagination and URL state | ✅ Done | Product Browser block (Preact + Signals + htm), page-wide required-field check, Field Lab |
-| 6 | Detail pages | ✅ Steps 1–2 done: 194 generated product pages and an all products page live, folder in the Metadata sheet, index and sitemap (practice exercise open) | Product Detail block (htm without Preact, full-screen view), list → detail links, page templates with an authored layout |
+| 6 | Detail pages | ✅ Done (practice exercise optional) | Product Detail block (htm without Preact, full-screen view), page templates with an authored layout, 194 generated product pages and an all products page (JSON2HTML), on Live |
 | 7 | Query index | ⬜ To do | |
 | 8 | Authentication (DummyJSON) | ⬜ To do | |
 | 9 | Gated /profile | ⬜ To do | |
@@ -835,7 +835,7 @@ Hint: decide what `?page=5&limit=30` should do when there are only two pages.
 
 ### Two ways to make a page per product
 
-| | Template page (step 1, built) | JSON2HTML (step 2, planned) |
+| | Template page (step 1) | JSON2HTML (step 2) |
 |---|---|---|
 | URL | `/products/product?id=12` | `/products/12` (one URL per product) |
 | Where the HTML is made | in the browser: the block fetches the product | at preview time: a Mustache template turns the API's JSON into a page |
@@ -844,7 +844,7 @@ Hint: decide what `?page=5&limit=30` should do when there are only two pages.
 | Needs | nothing beyond the block | the configuration service (not `fstab.yaml`) and an admin token to set the overlay |
 
 They combine rather than compete: the same `Product({ product, labels })` component draws the
-product from a fetch now and from JSON2HTML's content later. JSON2HTML supersedes `?id=` for public pages;
+product from a fetch (step 1) and from the rows JSON2HTML writes (step 2). JSON2HTML supersedes `?id=` for public pages;
 the template page stays useful in the editor and for previews.
 
 React analogy: the template page is a client-rendered route (`/product/:id` with a
@@ -983,7 +983,7 @@ Built:
   time; that module puts the layout in front of the page's content. Other pages load neither.
   - **Slots:** a block on the page fills the layout's block of the same name. Its rows are
     appended, so with `readBlockConfig()` a page row wins over the layout row of the same name.
-    That is where JSON2HTML's product rows will meet the authored labels.
+    That is where JSON2HTML's product rows meet the authored labels.
   - Everything else on the page follows the layout; empty sections are dropped.
   - If the layout can't be loaded, the page shows its own content (and a console warning).
   - Eager on purpose: layout and content are decorated and shown together, no layout shift.
@@ -1014,9 +1014,9 @@ Verified ✅:
   aem.page serves `.plain.html` with `cache-control: max-age=60`, so a browser that fetched the
   layout in the last minute shows the old text until then.
 
-Open: crawlers that don't run JavaScript see `/fragments/product-page` as an empty Product
-Detail block; the block's noindex is client-side. A `robots: noindex` for `/fragments/*`
-(bulk metadata) would cover them.
+Crawlers that don't run JavaScript would see `/fragments/product-page` as an empty Product
+Detail block (the block's noindex is client-side). Closed in step 2: the site config sends
+`x-robots-tag: noindex` on `/fragments/**` and the index excludes it (discoverability config).
 
 AEM to EDS, for reusable content:
 
@@ -1175,12 +1175,30 @@ Hydration, investigated for step 2 (Preact 11.3 source and a browser spike):
   slot draft still merges. In the editor, `/products/product` shows the note, the read-only
   layout and its own section with `product-page-section`. On aem.page the chains in "Cost of
   the layout, measured".
-- [ ] Layout fix, not exercised: a failing layout fetch or a failing import of
-  `template-layout.js` (the page should show its own content with a console warning), and the
-  editor's full re-render of `main` after an edit on a template page (only the import's
-  source changed in `editor-support.js`).
-- [ ] PageSpeed Insights on `/products/product?id=12`: the keyless API answered 429 (daily
-  quota). Run it from the web page.
+- [x] Layout failure paths ✅ (2026-12-07, locally, each with a one-line temporary change,
+  reverted): layout path pointing at a missing page → `.plain.html` 404, the page shows its
+  own content (`/drafts/product-index-generated`: all 194 links, body shown) and warns
+  "Template layout … could not be loaded"; import of a missing `template-layout.js` →
+  `/drafts/product-generated` still renders the product from its rows, without the layout's
+  back link, and warns "Template layout code could not be loaded". No blank page either way.
+- [x] Editor re-render of `main` ✅ (2026-12-07): on `/products/product` in UE, adding a
+  section to Main makes the editor replace the whole `main` (a marker set on the old one was
+  gone); the new one again had the layout note and the layout, then the page's own sections.
+  Deleting the test section re-rendered it once more, same result; the page is back to its
+  one section (author only, nothing published).
+- [x] PageSpeed Insights ✅ (2026-12-07, mobile, from pagespeed.web.dev; the keyless API had
+  answered 429):
+
+  | URL | Perf. | A11y | Best pr. | SEO | LCP | CLS |
+  |---|---|---|---|---|---|---|
+  | aem.live `/products/12` | 100 | 100 | 100 | 69 | 0.9 s | 0 |
+  | aem.live `/all-products` | 100 | 100 | 100 | 69 | 0.8 s | 0 |
+  | aem.page `/products/product?id=12` | 100 | 100 | 100 | 69 | 0.6 s | 0.008 |
+
+  SEO 69 is one audit, "Page is blocked from indexing": `*.aem.page` and `*.aem.live` always
+  send `x-robots-tag: noindex, nofollow`. On a production domain it would pass. Flagged
+  insights (no score impact): render-blocking `styles.css`, the request chain to the layout
+  fragment, unminified JS (EDS ships source as is).
 
 Practical notes:
 - Open the editor through the author host,
@@ -1340,7 +1358,9 @@ Not done yet:
       `/metadata.json`, `/all-products`, `/products`. Index and sitemap: 197 URLs. Lesson: the
       first look showed no layout because the browser still had `scripts.js` from an earlier
       visit (`max-age=7200`); returning visitors get new code up to 2 hours late.
-- [ ] A product that changes at DummyJSON changes on the page only when previewed again.
+- Known limitation, carried to module 10: a product that changes at DummyJSON changes on its
+  page only when previewed (and published) again. Options there: a scheduled re-preview of
+  `/products/*` through the admin API, or a webhook from the product source.
 
 React analogy: static generation (`getStaticProps` per id) where the "build" is a preview, and
 the page component receives its props from the HTML instead of a JSON blob.
@@ -1369,6 +1389,25 @@ Done when:
 Stretch: when a second template needs its own Mustache file in step 2, what in `TEMPLATES`
 and in the overlay config changes?
 
+### Module 6 wrap-up
+
+Done on 2026-12-07. What exists, and where it's written down:
+
+| Piece | Where |
+|---|---|
+| Product Detail block (htm, full-screen view, reads the API or the page's rows) | `blocks/product-detail/`, "Built (step 1)", "htm without Preact" |
+| Page templates: allowed blocks per template, authored layout merged in the browser | `scripts/scripts.js` (`TEMPLATES`), `scripts/template-layout.js`, `scripts/template-filters.js`, "Page templates", "Template layout" |
+| Card links: folder from the Metadata sheet, detail page per block | `scripts/product-links.js`, step 2 checklist |
+| 194 generated product pages and `/all-products` (JSON2HTML) | `json2html/`, `json2html/_worker-config.json`, step 2 |
+| Site config moved to the configuration service; discoverability; Live publish | [Configuration service reference](configuration-service.md), sections 9 and 11 |
+| Everything outside the repo (site config, worker, AEM pages, published state) | Configuration service reference, section 11 |
+
+Carried forward:
+- Module 7: the query index now holds 197 rows; listings can read it.
+- Module 10: refreshing generated pages when the source changes; a production domain (the
+  SEO 69 above); the browser code cache after a push (configuration reference, Gotchas).
+- Optional: the practice exercise above.
+
 ## Module 7: Query index
 
 **Goal:** index authored pages (`content/query.yaml` in the configuration service; this site
@@ -1388,3 +1427,7 @@ a public CDN.
 ## Module 10: Production hardening
 
 **Goal:** redirects, 404, headers, CSP, error monitoring, SEO and caching review before go-live.
+
+Carried in from module 6: generated product pages go stale when DummyJSON changes (scheduled
+re-preview or a webhook); SEO scores 69 on `*.aem.live` only because of its noindex header,
+so check on the production domain; code is cached 2 hours in browsers after a push.

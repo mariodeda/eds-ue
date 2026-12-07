@@ -487,6 +487,8 @@ Each its own change, each approved before it's written:
 - Headers: `x-robots-tag: noindex` on `/fragments/**` (an open item of module 6).
 - Module 6 step 2: the JSON2HTML overlay, below.
 
+All four done on 2026-12-07 (section 9: the overlay in steps 2–5, the rest in step 9).
+
 #### The JSON2HTML overlay (module 6 step 2)
 
 Goal: `/products/{id}` pages generated at preview from `https://dummyjson.com/products/{id}`
