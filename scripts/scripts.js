@@ -6,12 +6,67 @@ import {
   decorateBlocks,
   decorateTemplateAndTheme,
   getMetadata,
+  toClassName,
   waitForFirstImage,
   loadSection,
   loadSections,
   loadCSS,
 } from './aem.js';
-import applyTemplateLayout from './template-layout.js';
+
+/*
+ * Page templates: what the "Page template" page property (the reserved `template` property,
+ * models/_page.json) does for each value. One place for every template's settings:
+ *
+ * - layout:  an authored page whose content every page with this template shows, around the
+ *            page's own content (scripts/template-layout.js). Authors edit it once, on that page.
+ * - filters: editor only, which blocks authors can add (scripts/template-filters.js).
+ *
+ * "cms-page" (the default) and pages without a template have no entry: nothing changes for them.
+ * The map lives here, not in a module of its own: every static import of scripts.js is one more
+ * request in a row before any page can show (measured in docs/learning-plan.md, module 6).
+ */
+const TEMPLATES = {
+  'product-page': {
+    layout: '/fragments/product-page',
+    filters: {
+      section: 'product-page-section',
+    },
+  },
+};
+
+/**
+ * The settings of the current page's template.
+ * @returns {{layout?: string, filters?: Object<string, string>}|undefined}
+ */
+export function getTemplate() {
+  return TEMPLATES[toClassName(getMetadata('template'))];
+}
+
+/** True on the layout page itself (/fragments/product-page, or its /content/… path in AEM). */
+const isLayoutPage = (layout) => window.location.pathname.replace(/\.html$/, '').endsWith(layout);
+
+/**
+ * Puts the page template's authored layout around the page's content. Call it on the
+ * undecorated main, before decorateMain(). Pages without a layout, and the layout page itself,
+ * load nothing. On the others, the layout's HTML and the code that merges it
+ * (scripts/template-layout.js) are requested at the same time: one round trip, not three.
+ * @param {Element} main The main element
+ */
+export async function applyTemplateLayout(main) {
+  const path = getTemplate()?.layout;
+  if (!main || !path || isLayoutPage(path)) return;
+  const html = fetch(`${path}.plain.html`)
+    .then((response) => (response.ok ? response.text() : Promise.reject(new Error(`${response.status}`))));
+  // mergeLayout handles a failed fetch; this catch only covers a failed import below
+  html.catch(() => {});
+  try {
+    const { default: mergeLayout } = await import('./template-layout.js');
+    await mergeLayout(main, path, html);
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.warn('Template layout code could not be loaded; showing the page\'s own content', error);
+  }
+}
 
 /**
  * Moves all the attributes from a given elmenet to another given element.

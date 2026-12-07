@@ -13,7 +13,7 @@
  * AEM analogy: the allowed-components policy of an editable template.
  */
 
-import getTemplate from './templates.js';
+import { getTemplate } from './scripts.js';
 
 /**
  * Applies the page template's filters to the canvas. Call it once the page is decorated and

@@ -10,8 +10,7 @@ import {
 import { decorateRichtext } from './editor-support-rte.js';
 import checkRequiredFields from './authoring.js';
 import applyTemplateFilters from './template-filters.js';
-import applyTemplateLayout from './template-layout.js';
-import { decorateButtons, decorateMain } from './scripts.js';
+import { applyTemplateLayout, decorateButtons, decorateMain } from './scripts.js';
 
 let promiseChanges$ = Promise.resolve();
 
