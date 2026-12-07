@@ -22,7 +22,7 @@ where the analogy breaks, and ends with a practice exercise.
 | 3 | Styling and performance | ✅ Done (2 lessons deferred) | Tuned fallback fonts, section styles, hero images |
 | 4 | External API with loading states | ✅ Done | Product List block (DummyJSON) |
 | 5 | Pagination and URL state | ✅ Done | Product Browser block (Preact + Signals + htm), page-wide required-field check, Field Lab |
-| 6 | Detail pages | 🟡 Step 1 and template layout done, JSON2HTML next | Product Detail block, list → detail links, page templates with an authored layout |
+| 6 | Detail pages | 🟡 Step 1 and template layout done, JSON2HTML next | Product Detail block (htm without Preact, full-screen view), list → detail links, page templates with an authored layout |
 | 7 | Query index | ⬜ To do | |
 | 8 | Authentication (DummyJSON) | ⬜ To do | |
 | 9 | Gated /profile | ⬜ To do | |
@@ -738,7 +738,8 @@ except EDS generates on preview, not at build.
   "Product id" setting or the page URL (`?id=12`), fetches
   `dummyjson.com/products/{id}?select=…` and renders a gallery (image buttons with
   `aria-pressed`), the title as the page's `h1`, brand · category, price, rating, stock,
-  description and a details list (SKU, warranty, shipping, returns).
+  description and a details list (SKU, warranty, shipping, returns). The main image opens
+  full screen. Templates in htm without Preact (see "htm without Preact" below).
   - Model: key-value. Settings tab (Product id, optional, minimum 1), Messages and Labels tabs
     (all required, defaults in the template). No label falls back to text in the code: a
     missing label leaves its element out (no image buttons without "Image button", no retry
@@ -778,7 +779,9 @@ except EDS generates on preview, not at build.
 - **The product image is the LCP element**, so it gets `fetchpriority="high"` and no lazy
   loading, and its box is square before the image arrives (no layout shift). The
   `preconnect` to `dummyjson.com` and `cdn.dummyjson.com` saves a connection setup on the
-  critical path.
+  critical path, if its mode matches the request: `fetch()` to another origin uses a CORS
+  connection (`crossorigin` on the hint), a plain `<img>` one without it. The first version
+  had them the wrong way round, so both hints opened connections nothing used.
 - **Ids from the URL are untrusted:** only 1–9 digits pass (`/^\d{1,9}$/`), and the response
   must carry the same id. DummyJSON answers an unknown id with `404` and
   `{"message":"Product with id 'x' not found"}`, which is the not-found state, not an error.
@@ -861,7 +864,7 @@ Built:
   - Everything else on the page follows the layout; empty sections are dropped.
   - If the layout can't be loaded, the page shows its own content (and a console warning).
   - Eager on purpose: layout and content are decorated and shown together, no layout shift.
-    The cost is one small, cacheable request before LCP.
+    The cost is more than the one request it looks like: see "Cost of the layout, measured".
 - **In the editor** the layout shows read-only: a page's `.plain.html` carries no
   `data-aue-*` attributes, so nothing in it can be selected. A note at the top (hidden in the
   editor's preview mode, styled in `styles/authoring.css`) says where it is edited. The page's
@@ -901,6 +904,108 @@ AEM to EDS, for reusable content:
 | Content Fragment inside a page | A block fetching a GraphQL persisted query (adobe-rnd/aem-boilerplate-xwalk#76, open example PR); content not in the HTML crawlers fetch |
 | i18n dictionary | Placeholders spreadsheet (`fetchPlaceholders` now lives in the block collection) |
 
+### Cost of the layout, measured
+
+Lighthouse (12.8, mobile, 5 runs each, Edge's Chromium headless) on two aem.page URLs with the
+same content: `/fragments/product-page?id=12` (the layout page itself, no layout fetch) and
+`/products/product?id=12` (fetches the layout).
+
+| | No layout fetch | With layout fetch |
+|---|---|---|
+| Median score | 93 | 98 |
+| Median LCP | 3.19 s | 2.45 s |
+| Median FCP | 0.85 s | 0.86 s |
+
+- **No measurable penalty, and that's misleading.** Both URLs jump between ~2.45 s and
+  ~3.19 s LCP from run to run (the DummyJSON chain); runs in the same mode match (2.46 vs
+  2.44, 3.19 vs 3.19). The better median of the layout page is noise.
+- **Why Lighthouse can't see it:** the mobile score is a simulation (Lantern) on a graph of
+  which script *started* each request. `product-detail.js` is started by `aem.js`, so the
+  simulation doesn't know it waited for an awaited `fetch()` or for module imports.
+- **What visitors pay** (the unthrottled request timeline): every step waits for the one
+  before, `scripts.js → template-layout.js → templates.js → product-page.plain.html →
+  product-detail.js`. Each step took 22–30 ms with aem.page's cache warm and ~130 ms cold.
+  On a phone (~100–150 ms per round trip) that is ~0.3–0.45 s on FCP and LCP for product
+  pages, and ~0.2–0.3 s on **every** page: the two modules are static imports of
+  `scripts.js`, and the body stays hidden until its code runs. Field data (CrUX, aem.live
+  RUM) would show it; the lab score doesn't.
+- For scale: at an LCP of 2.45 s, each 150 ms costs ~0.7 points (LCP weighs 25%, mobile
+  curve with p10 2.5 s and median 4 s).
+
+Open: the fix, not built yet. The template map moves into `scripts.js`, the layout fetch
+starts at the top of `loadEager()`, and `template-layout.js` is imported dynamically, only
+on template pages and in parallel with the fetch. Other pages go back to zero extra
+requests; product pages pay one round trip on an open connection, the price of composing
+in the browser.
+
+### htm without Preact, and the full-screen view
+
+Product Detail renders once and then changes a few properties (selected image, states), so
+it uses htm's templates without Preact's virtual DOM:
+- **`scripts/vendor/htm-dom.min.js`** (1.3 KB, 0.8 KB gzipped): `htm/mini` bound to a 15-line
+  `h()` that builds real DOM elements. Source and notes in `tools/build/htm-dom-entry.js`,
+  built by `npm run build:vendor:htm`. `` html`<p>${x}</p>` `` returns an element, several
+  roots return an array, `<${Gallery} …/>` calls `Gallery(props)`, `onClick=${fn}` becomes a
+  listener, and `null`/`false` leave an attribute or child out.
+- **Use `htm/mini`, or `this[0] = 3` in `h()`.** The full htm build caches templates without
+  interpolations and returns the same object each time: fine for a virtual DOM, wrong for real
+  elements (verified: two calls of a skeleton template returned the same node).
+- Interpolations are text or attribute values, never parsed as HTML (verified with
+  `<img onerror>`). Attribute values are not checked, so URLs from data still are
+  (`isHttpsUrl`).
+- **The block** (`blocks/product-detail/product-detail.js`): components `Skeleton`, `Product`,
+  `Gallery`, `Lightbox`, `Meta`, `Specs`. The selected image is a variable, and `select()`
+  updates the main `src`, `aria-pressed` and the zoom label. One click listener on the
+  thumbnail group finds the button's position.
+- **One more request on the LCP path:** `product-detail.js → htm-dom.min.js`, same origin,
+  0.8 KB. Preact would be the same request at 9.1 KB.
+
+**Full-screen view:** the main image is a `<button>` (a clickable `<img>` has no keyboard
+access and no name) that opens a native `<dialog>` with `showModal()`.
+- Two required labels: **Full-screen button** (`zoom-label`, "Open image {index} of {count}
+  full screen") and **Close full screen** (`close-label`). Without either, the image is a plain
+  image, like the other labels. The dialog's name is the product title.
+- Off in the editor: a modal over the canvas would only get in the way.
+- The large image is loaded when the view opens. DummyJSON has one size per image; step 2's
+  media bus images can ask for a larger rendition.
+- CSS: full screen on mobile, a box 32 px from the edges with a dimmed `::backdrop` from
+  600 px. The image fills the box (`object-fit: contain`), so clicks around it land on the
+  image, not the dialog. `html:has(… dialog[open]) { overflow: hidden }` stops the page
+  behind from scrolling.
+
+What the browser does for a modal dialog (verified locally and on aem.page in Chromium, except
+where marked "spec"):
+- **Top layer:** `showModal()` renders the dialog above everything, whatever the block's
+  `overflow: hidden` or `z-index`. No portal to `<body>` as in React.
+- **The rest of the page is inert:** not clickable, not focusable, and hidden from screen
+  readers (spec; clicks and focus verified). A click outside the box targets the `<dialog>` itself (the `::backdrop` belongs to
+  it), which is how the backdrop click closes it (`event.target === dialog`).
+- **Focus moves in:** to the first focusable element, the Close button. Tab stays inside.
+- **Esc closes it** (a `cancel` event, then `close`); Android's back gesture too (spec).
+- **Focus goes back** to the element focused before it opened: the image button.
+  A synthetic `button.click()` from script doesn't focus the button, so nothing is restored.
+- `dialog.open` and `:modal` give the state; `close()` hides it again.
+- Not done by the browser: closing on a backdrop click (`closedby="any"` isn't in every
+  browser yet), blocking page scroll, and loading the large image.
+
+Hydration, investigated for step 2 (Preact 11.3 source and a browser spike):
+- **htm has no hydration**: it only turns a template into `h()` calls. Hydration is Preact's
+  `hydrate()`, which attaches to existing DOM: it reuses elements by tag in order, attaches
+  event handlers, fixes text, and **doesn't set attributes**.
+- **JSON2HTML can't send the DOM `hydrate()` needs.** It is ingested as BYOM, which removes
+  extra elements, attributes and styles: only sections, block tables and semantic content
+  (headings, paragraphs, lists, pictures, links) survive, never classes, buttons or
+  `aria-*`.
+- Spike results: `hydrate()` over the same elements without classes kept the `img` and `h1`
+  and made the button work, but added no class. Over the real key/value rows: no classes, and
+  the extra rows stayed. A first `render()` into a filled container reuses elements by tag
+  and does set attributes, but also leaves extra rows at the top level.
+- **What fits instead:** the server sends the content, the block draws the UI. The Mustache
+  template writes the product as semantic content (an `h1`, a paragraph, pictures, a list of
+  specs), so crawlers read it without JavaScript and EDS copies the images to its own media
+  storage (same origin, `srcset`). `decorate()` reads it by element type into the same
+  `product` object the API gives, empties the block, and renders with htm.
+
 ### Verified in the editor and on aem.page
 
 - [x] Product Detail is in the product page's Add menu (and only there); a new block gets
@@ -916,6 +1021,11 @@ AEM to EDS, for reusable content:
   canonical `?id=2`, back link `/products`, body class `product-page`, no editor note;
   `?id=99999` and no id → not found + noindex. The template page's delivered HTML is the
   predicted key-value table after a `<p><a href="/products">` back link.
+- [x] Full-screen view (after the htm rewrite): the two labels show in the Labels tab,
+  required and filled; the canvas loads `htm-dom.min.js`, has no full-screen button (editor)
+  and no required-field warning. On aem.page `/products/product?id=12`: thumbnail 3, then the
+  image opens image 3 full screen with focus on Close; Esc closes it and focus returns to
+  "Open image 3 of 3 full screen". No console errors.
 - [ ] PageSpeed Insights on `/products/product?id=12`: the keyless API answered 429 (daily
   quota). Run it from the web page.
 
@@ -935,7 +1045,8 @@ supported with `fstab.yaml`), then an overlay content source pointing at
 token. Lookup goes to the overlay first and falls back to the AEM pages. The Mustache
 template, kept in the repo at `/json2html/product.html` (not `/templates/`, a name close to the
 authored templates), renders `<meta name="template" content="product-page">` and a Product
-Detail block with the product's rows; the layout adds the labels and the back link.
+Detail block with the product as semantic content (see "Hydration, investigated" above); the
+layout adds the labels and the back link.
 
 ## Module 7: Query index
 

@@ -120,7 +120,8 @@ $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Env
 | `models/_*.json` | Models for default content, sections and page metadata (`_page.json`, `_section.json`, …). |
 | `blocks/<name>/_<name>.json` | Each block's definition, model and filter for the Universal Editor. |
 | `component-definition.json`, `component-models.json`, `component-filters.json` | **Generated** from the partials above by `npm run build:json`. Never edit by hand. |
-| `scripts/vendor/preact.min.js` | **Generated** by `npm run build:vendor` from `tools/build/preact-entry.js`: Preact, Signals and htm in one file, used by the Product Browser block. Rebuild only when upgrading the pinned versions in `package.json`. |
+| `scripts/vendor/preact.min.js` | **Generated** by `npm run build:vendor:preact` from `tools/build/preact-entry.js`: Preact, Signals and htm in one file, used by the Product Browser block. Rebuild only when upgrading the pinned versions in `package.json`. |
+| `scripts/vendor/htm-dom.min.js` | **Generated** by `npm run build:vendor:htm` from `tools/build/htm-dom-entry.js`: `htm/mini` and an `h()` that builds real DOM, used by the Product Detail block. Rebuild after changing the entry or upgrading htm. `npm run build:vendor` builds both. |
 | `docs/content-modeling-cheatsheet.pdf` | **Generated** by `npm run build:pdf` from the Markdown (`tools/build/build-pdf.mjs`): marked renders it, a local Chrome or Edge prints it headless on A4 (`CHROME_PATH` for another Chromium browser). `npm run build:pdf -- docs/<name>.md` prints any other doc. Rebuild after changing the cheatsheet. |
 | `helix-query.yaml` | Query index (`/query-index.json`): which pages and which properties. |
 | `helix-sitemap.yaml` | Sitemap built from the query index. |
