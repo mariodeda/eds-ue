@@ -351,7 +351,7 @@ anywhere. That's how this site's config was read.
 | `public` | none, so `/config.json` is 404 and AEM uses its default path mapping (`/content/aem-eds-test/` → `/`) |
 | `sidekick` | none in the config; the Sidekick config (`/sidekick/mariodeda/eds-ue/main/config.json`) shows the repo file's values (project "AEM XWalk Boilerplate", "AEM Editor" link) plus the default preview and live hosts |
 | Repo files | `fstab.yaml` (same source as the config), `xwalk.json` (`multi-field` on, and multi-fields do render as lists ✅, so something still reads it), `helix-query.yaml`, `helix-sitemap.yaml`, `tools/sidekick/config.json`. No `paths.json`, no `robots.txt` |
-| Known issues | `sitemap.xml` lists `https://undefined/…` (no production host); `/nav`, `/footer` and `/fragments/*` are in the index and the sitemap |
+| Known issues | `sitemap.xml` lists `https://undefined/…` (no production host); `/nav` and `/footer` are in the index and the sitemap, and `/fragments/*` would be once published to Live |
 
 What that changes: no content source change and no new content bus are needed, and access is
 already set up. What's left is moving the last settings out of the repo and deleting the files
@@ -409,13 +409,12 @@ Phase 1 done ✅ (2026-12-07). Two notes from it:
   with another account that gets its rights elsewhere (org level, which this Adobe ID can't
   read), or the stored entry is stale. To find out: compare with the ID in AEM → Tools → Cloud
   Services → Edge Delivery Services Configuration → Properties → Authentication.
-- ❓ Not caused by this change, found while checking it: the aem.page `query-index.json` row for
-  `/` says `lastModified` 2026-12-03 14:18 UTC, although the page was previewed on Dec 6 and
-  again today. The preview index looks stale since the site was set up. To investigate in
-  module 7 (query index): whether previews reindex for this site, and what `last-modified` the
-  AEM source sends.
+- ✅ Not caused by this change, found while checking it: the `query-index.json` row for `/`
+  says `lastModified` 2026-12-03 14:18 UTC, although the page was previewed on Dec 6 and
+  today. Explained in phase 2 step 4: the index is built on **publish to Live**, and this
+  site only publishes to Preview.
 
-### Phase 2: delete the repo files, each answering a question
+### Phase 2: delete the repo files, each answering a question ✅
 
 One commit per group, checked before the next:
 1. ✅ `xwalk.json` (commit `cc35b91`, 2026-12-07). Code sync removed it from aem.page at
@@ -445,17 +444,31 @@ One commit per group, checked before the next:
    `/products/product?id=12`.
    Re-previewing an unchanged page through the API is the way to test the content path when
    the editor won't (its Preview list skips unchanged pages).
-4. `helix-query.yaml`, `helix-sitemap.yaml` → `content/query.yaml` and `sitemap.yaml` are
-   unchanged, and a preview still updates `query-index.json`.
+4. ✅ `helix-query.yaml`, `helix-sitemap.yaml` (commit `6debdb5`, 2026-12-07). Code status 404
+   for both by 10:18 UTC. `content/query.yaml` and `content/sitemap.yaml` in the service are
+   byte-identical before and after (same SHA-256), so code sync does not write or delete them
+   once the site is in API mode. `GET /index/mariodeda/eds-ue/main/` (what the indexer would
+   store for `/`) still returns the `pages` record with `lastModified` and `robots`. After a
+   preview of `/` through the API, `query-index.json` and `sitemap.xml` answer 200 on aem.page
+   and aem.live.
+   **The index is built on publish to Live, not on preview** ✅: aem.page and aem.live serve
+   the same `query-index.json`, 3 rows (`/`, `/footer`, `/nav`) dated 2026-12-03, the only
+   pages ever published to Live here; the previews of Dec 6 and today changed nothing in it.
+   So `/products`, `/products/product` and the fragments are not in the index or the sitemap
+   until they are published to Live. (Module 7 starts here.)
 
-Then update `docs/local-setup.md` (section 5 lists these files).
+`docs/local-setup.md` section 5 now lists the former files and where each setting went.
+
+Phase 2 done ✅ (2026-12-07): the repository holds no site configuration any more; all of it is
+in the site config (version 8).
 
 ### Phase 3: what the configuration service makes possible here
 
 Each its own change, each approved before it's written:
 - Sitemap host: `origin: https://main--eds-ue--mariodeda.aem.live` in `sitemap.yaml` (or a real
   `cdn.prod.host` once there is a domain) → fixes `https://undefined/`.
-- Index: exclude `/nav`, `/footer`, `/fragments/**` in `query.yaml`.
+- Index: exclude `/nav`, `/footer`, `/fragments/**` in `query.yaml` (then publish to Live, or
+  the index won't change: it's built on Live publish).
 - Headers: `x-robots-tag: noindex` on `/fragments/**` (an open item of module 6).
 - Module 6 step 2: `content.overlay` → `https://json2html.adobeaem.workers.dev/mariodeda/eds-ue/main`.
   ❓ It's a content config change: compare `contentBusId` before and after (section 3); if it
