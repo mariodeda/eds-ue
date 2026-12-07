@@ -51,13 +51,21 @@ can fetch (`/config.json`).
 | Where it lives | Files in GitHub (`fstab.yaml`, `helix-*.yaml`, `robots.txt`, `tools/sidekick/config.json`, `paths.json`, `xwalk.json`) and, for Word / Google Docs, `.helix/config` and `.helix/headers` sheets | One site config in the configuration service, plus `query.yaml` and `sitemap.yaml` next to the content |
 | How it changes | A commit (code sync) or previewing a config sheet | `PUT` / `POST` to `admin.hlx.page/config/{org}/sites/{site}…`, or tools.aem.live |
 | Site name | Must equal the GitHub repo: `{branch}--{repo}--{owner}` | Free: `{branch}--{site}--{org}`, code can come from any repo of the org |
-| Turns on | Default for projects created from a repo | 📄 As soon as a site config is created (`PUT …/sites/{site}.json`): it then **overrides** the repo files |
+| Turns on | Older projects created from a repo | As soon as a site config exists (`PUT …/sites/{site}.json`): it then **overrides** the repo files 📄. Today's onboarding creates it for you ✅ (section 8) |
 | Status | `.helix/config.xlsx` sheets are *removed* (no longer supported); `fstab.yaml` still works ✅ | Recommended |
 
 📄 Once a site config exists, "the configuration settings there override the settings you have
-in configuration files in your GitHub repository and your content source". The files are then
-dead weight and should be deleted (section 9, phase 2), but only after the move is verified:
-while they exist, deleting the site config is a full rollback.
+in configuration files in your GitHub repository and your content source", and Adobe advises
+deleting the files. ✅ Where the config has no section of its own, a repo file can still apply:
+this site's Sidekick settings come from `tools/sidekick/config.json` although the site is in API
+mode. So a site can be **in API mode with repo files still doing part of the job**, and
+"moving to the configuration service" can mean two things: creating the site config (often
+already done by onboarding) and then moving the remaining settings out of the repo.
+
+**How to tell which mode a site is in:** signed in, `GET
+/config/{org}/sites/{site}.json`. 404 = document mode. 200 = API mode; `versions.json` says who
+created it and when. `/config.json` on the site answering 404 does **not** mean document mode,
+only that the config has no `public` section ✅.
 
 ## 3. Concepts
 
@@ -301,9 +309,14 @@ Free-form objects, set with Adobe for specific features. Leave them alone unless
 `admin.hlx.page` stays in service after the `*.hlx.*` retirement 📄; newer docs also use
 `admin.aem.page`.
 
-**Who may write the config:** a user with `admin` or `config_admin` on the site, or an org admin.
-Before any access config exists, the org admin is the GitHub user who installed Code Sync,
-signing in with an identity whose email Adobe knows for that org ❓ (checked at phase 0 below).
+**Who may read and write the config:** a user with `admin` or `config_admin` on the site, or an
+org admin. ✅ On this site the Adobe ID with the site `admin` role reads and writes the site
+config but gets 403 on the org (`/config/mariodeda.json`, `/config/mariodeda/sites.json`): site
+admin is enough for everything in section 9.
+
+✅ **From the browser:** after signing in at `/login` (Adobe SSO), a `fetch('/config/…')` from a
+tab on `admin.hlx.page` carries the `auth_token` cookie, so the token never has to be copied
+anywhere. That's how this site's config was read.
 
 ## 7. AEM (xwalk) specifics
 
@@ -323,169 +336,100 @@ signing in with an identity whose email Adobe knows for that org ❓ (checked at
 
 ## 8. This site today ✅ (2026-12-07)
 
+**Already in API mode.** Read signed in on 2026-12-07:
+
 | Item | Value |
 |---|---|
-| Org / site | `mariodeda` / `eds-ue`, canonical (equals the GitHub repo) |
-| Mode | Document mode: `https://main--eds-ue--mariodeda.aem.page/config.json` returns 404 |
-| `fstab.yaml` | `/` → `https://author-p88352-e749866.adobeaemcloud.com/bin/franklin.delivery/mariodeda/eds-ue/main`, `markup`, suffix `.html` |
-| `paths.json` | none (AEM uses the Config Service default mapping) |
-| `xwalk.json` | `public.xwalk.multi-field.enabled: true` (Field Lab, page model) |
-| `helix-query.yaml` | index `pages`, include `/**`, exclude `/**.json`, properties `lastModified`, `robots` → `/query-index.json` |
-| `helix-sitemap.yaml` | `default`: `/query-index.json` → `/sitemap.xml`, `lastmod: YYYY-MM-DD` |
-| `tools/sidekick/config.json` | project "AEM XWalk Boilerplate", edit link "AEM Editor" `{{contentSourceUrl}}{{pathname}}?cmd=open` |
-| `robots.txt` | none in the repo |
-| Access | none: anyone can preview and publish (default `basic_publish`) |
+| Site config | Exists since 2026-12-03 14:09 UTC, version 6. Versions 1–5 by `helix@adobe.com` (Adobe's onboarding, within two minutes of each other); version 6 at 14:17 by the site admin, adding the technical account (the [UE tutorial's](https://www.aem.live/developer/ue-tutorial#setting-the-technical-account) "Setting the technical account" step) |
+| `code` | `mariodeda/eds-ue`, source `github` |
+| `content.source` | `markup`, `https://author-p88352-e749866.adobeaemcloud.com/bin/franklin.delivery/mariodeda/eds-ue/main`, suffix `.html` (same as `fstab.yaml`) |
+| `content.contentBusId` | `602ae288…` |
+| `access.admin` | `role.admin`: the owner's Adobe ID; `role.config_admin`: the AEM technical account (`…@techacct.adobe.com`); `requireAuth: auto`. So anonymous preview and publish are refused, and everything goes through signed-in users or AEM |
+| `apiKeys` | none |
+| `content/query.yaml`, `content/sitemap.yaml` | Present, same content as `helix-query.yaml` / `helix-sitemap.yaml` |
+| `robots.txt` | none (404) |
+| `public` | none, so `/config.json` is 404 and AEM uses its default path mapping (`/content/aem-eds-test/` → `/`) |
+| `sidekick` | none in the config; the Sidekick config (`/sidekick/mariodeda/eds-ue/main/config.json`) shows the repo file's values (project "AEM XWalk Boilerplate", "AEM Editor" link) plus the default preview and live hosts |
+| Repo files | `fstab.yaml` (same source as the config), `xwalk.json` (`multi-field` on, and multi-fields do render as lists ✅, so something still reads it), `helix-query.yaml`, `helix-sitemap.yaml`, `tools/sidekick/config.json`. No `paths.json`, no `robots.txt` |
 | Known issues | `sitemap.xml` lists `https://undefined/…` (no production host); `/nav`, `/footer` and `/fragments/*` are in the index and the sitemap |
 
-## 9. Migration plan for this site
+What that changes: no content source change and no new content bus are needed, and access is
+already set up. What's left is moving the last settings out of the repo and deleting the files
+the config overrides.
 
-Small steps, each verified before the next. Nothing here is done until marked ✅.
+## 9. Finishing the move on this site
 
-### Phase 0: read (no change)
+Small steps, each verified before the next. Nothing here is done until marked ✅. Every config
+write is undone with `POST /config/mariodeda/sites/eds-ue.json?restoreVersion=6` (6 = the
+version before this work); every file deletion with `git revert`.
 
-Signed in to the Admin API:
-1. `GET /config/mariodeda.json`: 200 means the identity used is an org admin; 401/403 means
-   find out who is (the GitHub user who installed Code Sync).
-2. `GET /config/mariodeda/sites/eds-ue.json`: 404 confirms document mode. 200 means a site
-   config already exists: stop and read it.
-3. Note `GET /status/mariodeda/eds-ue/main/` (code and content status) for later comparison.
+### Phase 0: read ✅
 
-### Phase 1: create the site config, same behaviour as today
+Done on 2026-12-07, results in section 8.
+
+### Phase 1: put the repo-only settings in the config (additive)
 
 ```
-PUT https://admin.hlx.page/config/mariodeda/sites/eds-ue.json
+POST https://admin.hlx.page/config/mariodeda/sites/eds-ue/public.json
 content-type: application/json
-```
-```json
-{
-  "code": {
-    "owner": "mariodeda",
-    "repo": "eds-ue",
-    "source": { "type": "github", "url": "https://github.com/mariodeda/eds-ue" }
-  },
-  "content": {
-    "source": {
-      "type": "markup",
-      "url": "https://author-p88352-e749866.adobeaemcloud.com/bin/franklin.delivery/mariodeda/eds-ue/main",
-      "suffix": ".html"
-    }
-  },
-  "public": {
-    "xwalk": { "multi-field": { "enabled": true } }
-  },
-  "sidekick": {
-    "project": "AEM XWalk Boilerplate",
-    "editUrlLabel": "AEM Editor",
-    "editUrlPattern": "{{contentSourceUrl}}{{pathname}}?cmd=open"
-  }
-}
-```
 
-Then, straight after (the index has no config in between):
-
-```
-PUT https://admin.hlx.page/config/mariodeda/sites/eds-ue/content/query.yaml
-content-type: text/yaml
-```
-```yaml
-version: 1
-
-indices:
-  pages:
-    include:
-      - '/**'
-    exclude:
-      - '/**.json'
-    target: /query-index.json
-    properties:
-      lastModified:
-        select: none
-        value: parseTimestamp(headers["last-modified"], "ddd, DD MMM YYYY hh:mm:ss GMT")
-      robots:
-        select: head > meta[name="robots"]
-        value: attribute(el, "content")
+{ "xwalk": { "multi-field": { "enabled": true } } }
 ```
 ```
-PUT https://admin.hlx.page/config/mariodeda/sites/eds-ue/content/sitemap.yaml
-content-type: text/yaml
-```
-```yaml
-sitemaps:
-  default:
-    source: /query-index.json
-    destination: /sitemap.xml
-    lastmod: YYYY-MM-DD
+POST https://admin.hlx.page/config/mariodeda/sites/eds-ue/sidekick.json
+content-type: application/json
+
+{ "project": "AEM XWalk Boilerplate",
+  "editUrlLabel": "AEM Editor",
+  "editUrlPattern": "{{contentSourceUrl}}{{pathname}}?cmd=open" }
 ```
 
-Deliberately left out of phase 1:
-- `public.paths`: AEM keeps its default mapping, as today ❓ (whether a `config.json` without
-  `paths` still means "default": the publish check below answers it; if not, add
-  `"paths": { "mappings": ["/content/aem-eds-test/:/"], "includes": ["/content/aem-eds-test/"] }`).
-- `access`: no roles yet, so the technical account keeps publishing.
-- Anything that changes behaviour (sitemap host, index excludes, headers): phase 4.
+`public.paths` is deliberately left out: AEM keeps its default mapping, as today.
 
-**Verify** (each a ✅ when done):
-1. `GET …/sites/eds-ue.json` shows the config with a `content.contentBusId`; the aggregated
-   view matches.
-2. **Content bus kept** ❓: `/`, `/products`, `/products/product?id=12` and `/fragments/product-page`
-   answer 200 on aem.page **and** aem.live without re-previewing. If they 404, the move created a
-   new content bus: bulk preview and publish everything (small site), then recheck the index.
-3. `https://main--eds-ue--mariodeda.aem.page/config.json` returns the `public` section.
-4. Code: a push to `main` still shows on aem.page (code sync now driven by `code`).
-5. Universal Editor: Field Lab and the page's multi-fields still render as lists
-   (`public.xwalk` read); edit a text, publish to **Preview**, see it on aem.page (path mapping
-   and technical account still fine).
-6. `query-index.json` and `sitemap.xml` still answer; a preview updates `lastModified`.
-7. Sidekick: project name and "AEM Editor" link.
-8. Local: `aem up` still serves the site (it proxies aem.page; ❓ whether it still wants
-   `fstab.yaml`, checked again in phase 2).
+Verify:
+1. `versions.json` shows two new versions; the site config has `public` and `sidekick`.
+2. `https://main--eds-ue--mariodeda.aem.page/config.json` returns the `public` section.
+3. The Sidekick config is unchanged (same project and edit link).
+4. ❓ A `config.json` without `paths` still means "default mapping": edit a text in the
+   editor, publish to **Preview**, see it on aem.page. If publishing breaks, add
+   `"paths": { "mappings": ["/content/aem-eds-test/:/"], "includes": ["/content/aem-eds-test/"] }`
+   to `public`, or restore version 6.
+5. Field Lab and the page's multi-fields still render as lists (wait out the 5-minute author
+   cache).
 
-**Rollback:** `DELETE /config/mariodeda/sites/eds-ue.json`. With `fstab.yaml` and the other files
-still in the repo, the site goes back to document mode. (If the content bus changed, re-preview
-again.)
+### Phase 2: delete the repo files, each answering a question
 
-### Phase 2: remove the repository files
+One commit per group, checked before the next:
+1. `xwalk.json` → ❓ does AEM now read `public.xwalk`? Field Lab multi-fields must still render
+   as lists after the author cache expires.
+2. `tools/sidekick/config.json` → the Sidekick config still shows the project and edit link (now
+   from the config).
+3. `fstab.yaml` → ❓ confirms the config's `content.source` is what's used: edit, publish to
+   Preview, check aem.page; `aem up` still serves the site.
+4. `helix-query.yaml`, `helix-sitemap.yaml` → `content/query.yaml` and `sitemap.yaml` are
+   unchanged, and a preview still updates `query-index.json`.
 
-After phase 1 has run for a while without surprises: delete `fstab.yaml`, `helix-query.yaml`,
-`helix-sitemap.yaml`, `tools/sidekick/config.json` and `xwalk.json` in one commit; update
-`docs/local-setup.md`. Check aem.page, the editor and `aem up` again. From here, rollback is
-`restoreVersion` for config changes; going back to document mode means restoring the files
-first.
+Then update `docs/local-setup.md` (section 5 lists these files).
 
-### Phase 3: access (roles)
+### Phase 3: what the configuration service makes possible here
 
-```
-POST https://admin.hlx.page/config/mariodeda/sites/eds-ue/access/admin.json
-```
-```json
-{
-  "role": {
-    "admin": ["{your Adobe ID email}"],
-    "config_admin": ["{tech-account-id}@techacct.adobe.com"]
-  },
-  "requireAuth": "auto"
-}
-```
-
-Effect: anonymous preview and publish stop (401), the Sidekick asks to sign in, AEM publishes
-with its technical account. Verify by publishing from the editor to Preview **right after**; if
-it fails with the technical account message, the ID is wrong. Rollback: `restoreVersion`.
-
-### Phase 4: what the move makes possible here
-
+Each its own change, each approved before it's written:
 - Sitemap host: `origin: https://main--eds-ue--mariodeda.aem.live` in `sitemap.yaml` (or a real
   `cdn.prod.host` once there is a domain) → fixes `https://undefined/`.
 - Index: exclude `/nav`, `/footer`, `/fragments/**` in `query.yaml`.
 - Headers: `x-robots-tag: noindex` on `/fragments/**` (an open item of module 6).
 - Module 6 step 2: `content.overlay` → `https://json2html.adobeaem.workers.dev/mariodeda/eds-ue/main`.
-  ❓ It's a content config change: check `contentBusId` before and after (section 3).
+  ❓ It's a content config change: compare `contentBusId` before and after (section 3); if it
+  changes, bulk preview and publish again.
 - Later modules: an API key for CI (module 10), site tokens if a gated preview is wanted
   (module 9), a second site on the same repo to try repoless.
 
 ## 10. Gotchas
 
 - **The config overrides the files at once.** A `PUT` with a typo in `content.source` breaks
-  preview for the whole site. Keep the files until verified; rollback is `DELETE`.
+  preview for the whole site. Roll back with `restoreVersion`.
+- **Check before you migrate.** A site may already be in API mode without anyone noticing (this
+  one was, from day one): `GET` the site config first.
 - **Section `POST`s replace the section.** Read, change, send back whole.
 - **Changing `content` = new content bus** 📄: re-preview, re-publish, recreate index and sitemap.
   For production, make a new site and switch the CDN.

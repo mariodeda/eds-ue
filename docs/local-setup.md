@@ -112,10 +112,11 @@ $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Env
 
 ## 5. Configuration files
 
-The site still runs in document mode: `fstab.yaml`, `xwalk.json`, `helix-query.yaml`,
-`helix-sitemap.yaml` and `tools/sidekick/config.json` below are its configuration. They move
-to the configuration service, and are then deleted, as planned in
-[Configuration service reference](configuration-service.md#9-migration-plan-for-this-site).
+The site's real configuration is in the configuration service (API mode since it was
+created). `fstab.yaml`, `helix-query.yaml` and `helix-sitemap.yaml` below are overridden by it;
+`xwalk.json` and `tools/sidekick/config.json` still apply until their settings move to the config.
+All five are deleted as planned in
+[Configuration service reference](configuration-service.md#9-finishing-the-move-on-this-site).
 
 | File | What it does |
 |---|---|

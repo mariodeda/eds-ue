@@ -13,7 +13,7 @@ editor and the request timeline as the proof.
 **Companion docs:** [Local setup](local-setup.md) ·
 [Content modeling cheatsheet](content-modeling-cheatsheet.md) (a [PDF](content-modeling-cheatsheet.pdf) snapshot of 2026-12-06; the Markdown is current) ·
 [Universal Editor reference](universal-editor-reference.md) (what the editor verifiably does, collected from the findings below) ·
-[Configuration service reference](configuration-service.md) (what it adds over `fstab.yaml`, and this site's move to it).
+[Configuration service reference](configuration-service.md) (what it adds over `fstab.yaml`, and this site's state and remaining steps).
 
 ## Progress
 
@@ -1190,9 +1190,10 @@ Practical notes:
 
 ### Next: step 2, JSON2HTML
 
-Needs the site moved from `fstab.yaml` to the configuration service (the overlay is not
-supported with `fstab.yaml`; capabilities, current state and the phased move are in the
-[Configuration service reference](configuration-service.md)), then an overlay content source pointing at
+Needs the configuration service (the overlay is not supported with `fstab.yaml`). Checked on
+2026-12-07: this site has been in API mode since onboarding, so only the remaining repo
+settings move (capabilities, current state and the phases are in the
+[Configuration service reference](configuration-service.md)). Then an overlay content source pointing at
 `https://json2html.adobeaem.workers.dev/<org>/<site>/<branch>`, set with an admin
 token. Lookup goes to the overlay first and falls back to the AEM pages. The Mustache
 template, kept in the repo at `/json2html/product.html` (not `/templates/`, a name close to the
