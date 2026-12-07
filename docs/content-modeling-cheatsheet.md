@@ -153,6 +153,16 @@ AEM also writes metadata nobody models: `modified-time`, `published-time` (and `
 - It is a literal path in the shared `component-models.json`, so a second site on the same
   code (repoless) would get a picker rooted in the first site's tree.
 
+**A setting that is the same on every page doesn't belong on a block** (from the product
+links review, 2026-12-07). Put it in the site's **Metadata sheet** instead: in the Sites
+console, Create → Page → *Metadata* template at the site root, a `url` column plus one
+column per setting, row `/**`. Preview it (`/metadata.json`) and every page on aem.page gets
+`<meta name="<column>" content="…">`, pages from the json2html overlay included, without
+re-previewing them ✅; code reads it with `getMetadata('<column>')`. Two limits: the cells are
+plain text, so authors type public paths (`/products`), not AEM paths, and the editor never
+sees the value (AEM renders the head on the author), so anything the canvas needs must stay
+a block field.
+
 Other component types exist (`aem-content-fragment`, `aem-experience-fragment`; `aem-tag` is untested here because the instance has no tags). Check the Adobe field-types page in [Sources](#sources) before relying on how they render.
 
 ---

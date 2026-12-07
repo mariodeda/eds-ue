@@ -121,8 +121,8 @@ only that the config has no `public` section ✅.
 | AEM → public path mapping | `paths.json` in the repo | `public.paths` (served at `/config.json`) | Both; the AEM cloud config says which one is read |
 | xwalk settings (multi-field) | `xwalk.json` | `public.xwalk` | Both. ✅ AEM reads `public.xwalk` from `/config.json`; `xwalk.json` is read too when the config has no `public` (this site until phase 1) |
 | **Public config for the browser** | ✗ | `public` → `GET /config.json` on every host | **API only.** No secrets: anyone can read it |
-| Query index | `helix-query.yaml` | `PUT …/content/query.yaml` | Same YAML, moved |
-| Sitemap | `helix-sitemap.yaml` | `PUT …/content/sitemap.yaml` | Same YAML, moved |
+| Query index | `helix-query.yaml` | `…/content/query.yaml` (PUT creates, POST updates) | Same YAML, moved |
+| Sitemap | `helix-sitemap.yaml` | `…/content/sitemap.yaml` (PUT creates, POST updates) | Same YAML, moved |
 | robots.txt for the production host | `robots.txt` in the repo | `POST …/robots.txt` | Same; `*.aem.page` / `*.aem.live` always serve a disallow-all ✅ |
 | Sidekick project name, edit link, plugins | `tools/sidekick/config.json` | `sidekick` (also `previewHost`, `liveHost`, `host`, `trustedHosts`, `specialViews`) | Same, plus host overrides |
 | **Custom HTTP headers** (CORS, `x-robots-tag`, CSP report-only…) | `.helix/headers` sheet in the content | `headers`, keyed by path glob | **API only in practice**: `/.helix/headers.json` is a reserved path AEM won't publish 📄 |
@@ -288,10 +288,23 @@ page, and PageSpeed checks on PRs stop unless Adobe enables a flag.
 
 ### Index and sitemap
 
-`PUT …/content/query.yaml` and `…/content/sitemap.yaml`, body = the YAML that was in
-`helix-query.yaml` / `helix-sitemap.yaml`, `content-type: text/yaml`. Stored with the content
-bus (so they don't follow a content source change). A sitemap entry can set `origin:
-https://host` for its URLs when there is no `cdn.prod.host`.
+`…/content/query.yaml` and `…/content/sitemap.yaml`, body = the YAML that was in
+`helix-query.yaml` / `helix-sitemap.yaml`, `content-type: text/yaml`. **`PUT` creates** the
+file and answers `409 Config already exists` when it's there; **`POST` replaces** it (204) ✅.
+Stored with the content bus (so they don't follow a content source change). A sitemap entry
+can set `origin: https://host` for its URLs when there is no `cdn.prod.host`. Both only take
+effect when the index or sitemap is rebuilt: excludes apply to pages indexed from then on,
+and the index is written on **publish to Live**, so a config change alone leaves
+`query-index.json` and `sitemap.xml` as they were ✅.
+
+### headers
+
+`POST …/headers.json`, body `{ "<path glob>": [{ "key": "…", "value": "…" }] }`, answers 200
+with the stored object ✅. Applied to preview and live; content paths at once, code paths
+(such as the json2html template in the repo) after the next code sync 📄. Caveat found here:
+`*.aem.page` and `*.aem.live` already answer **`x-robots-tag: noindex, nofollow` on every
+URL** (that's why their default `robots.txt` says they are kept out of search engines), so a
+`noindex` header can't be told apart there; it matters only on the production domain ✅.
 
 ### webhooks, events
 
@@ -553,15 +566,25 @@ worker's output has been checked:
    met no rate limit at this size; for thousands of pages the admin API's bulk preview job
    (`POST /preview/{org}/{site}/{ref}/*` with a list of paths) is the tool.
 
-8. ✅ **Card links:** Product List and Product Browser link to `/products/{id}` through an
-   authored **Product pages folder** field (learning plan, module 6 step 2). The field and the
-   worker's `path` are two halves of one decision: the field says where cards point, the
-   overlay config says which paths the worker generates. Moving the products elsewhere means
-   editing the field, POSTing a new worker config with the new `path`, and previewing the new
-   URLs; the old ones keep answering until they are unpublished.
+8. ✅ **Card links:** Product List and Product Browser link to `/products/{id}`. The folder
+   is one site-wide value: the `product-folder` column of the **Metadata sheet**
+   (`/content/aem-eds-test/metadata`, row `/**`), delivered as `<meta name="product-folder">`
+   on every page, the overlay's pages included (learning plan, module 6 step 2). The sheet
+   and the worker's `path` are two halves of one decision: the sheet says where cards point,
+   the overlay config says which paths the worker generates. Moving the products elsewhere
+   means editing the sheet, POSTing a new worker config with the new `path`, and previewing
+   the new URLs; the old ones keep answering until they are unpublished.
 
-Later, not part of this change: publish to Live (needs the owner's go-ahead), `noindex` on
-`/json2html/*` (a header).
+9. ✅ **Discoverability config** (2026-12-07): `sitemap.yaml` gets
+   `origin: https://main--eds-ue--mariodeda.aem.live` (no production host yet, hence the
+   `https://undefined/` URLs); `query.yaml` excludes `/nav`, `/footer`, `/fragments/**`,
+   `/json2html/**` and the template `/products/product`; `headers.json` sets
+   `x-robots-tag: noindex` on `/json2html/**` and `/fragments/**`. All three saved and read
+   back; none is visible yet: index and sitemap change on the next publish to Live, and the
+   header is masked by the hosts' own `noindex` (see "headers" above).
+
+Later, not part of this change: publish to Live (needs the owner's go-ahead), which rebuilds
+the index with the excludes and puts the 194 products in `sitemap.xml`.
 
 - Later modules: an API key for CI (module 10), site tokens if a gated preview is wanted
   (module 9), a second site on the same repo to try repoless.

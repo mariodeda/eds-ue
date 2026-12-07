@@ -875,7 +875,8 @@ except EDS generates on preview, not at build.
   stretched over the whole card with `::after` (one link and one tab stop per card) and the
   focus ring is drawn on the card with `:has(:focus-visible)`. Same-origin links stay
   relative, so they work on localhost, aem.page, aem.live and in the editor. Step 2 adds a
-  **Product pages folder** setting that wins on the site (`/products/12`); see its checklist.
+  site-wide **product pages folder** (Metadata sheet) that wins on the site (`/products/12`);
+  see its checklist.
 - The back link ("← All products") is **default content**, not a block label: authors edit
   it like any link and can point it anywhere. Since the template layout (below) it lives on
   `/fragments/product-page` with the labels.
@@ -1252,7 +1253,8 @@ Not done yet:
       (apostrophe in the title escaped correctly), no dummyjson.com requests, no errors.
       DummyJSON products: 92 of 194 have no brand, 78 have one image.
 - [x] Point the Product List and Product Browser cards at `/products/{id}` ✅ (2026-12-07),
-      with the target authorable: a new **Product pages folder** field (`aem-content`,
+      with the target authorable (first version; the folder later moved to the Metadata
+      sheet, see the model review below): a new **Product pages folder** field (`aem-content`,
       `product-folder` row) next to **Detail page**. Both blocks share
       `scripts/product-links.js`:
       - on the site, a folder wins: `{folder}/{id}` (`/products/12`); without one, the detail
@@ -1271,8 +1273,36 @@ Not done yet:
 - [x] Both link fields get `rootPath: /content/aem-eds-test` ✅ (2026-12-07): the picker opens
       in the site and can't leave it, but a typed path outside it still saves. Details in the
       content modeling cheat sheet ("Restricting an `aem-content` picker").
-- [ ] Publish to Live (needs the owner's go-ahead; this repo previews only).
-- [ ] `x-robots-tag: noindex` on `/json2html/*`: the template is a public URL.
+- [x] Model review with the content-modeling skill ✅ (2026-12-07). Verdict: a block with
+      key/value settings is right (API-driven, the targets aren't displayed), but the folder
+      was a **site-wide fact stored on each block**, tied to the worker config that authors
+      can't change. Moved it:
+      - **Folder → Metadata sheet.** `/content/aem-eds-test/metadata` (Sites console → Create
+        → Page → *Metadata* template), columns `url` | `product-folder`, row `/**` |
+        `/products`; previewed as `/metadata.json` (the default path mapping covers it, no
+        `public.paths` needed). Every page gets `<meta name="product-folder"
+        content="/products">`, the overlay's `/products/12` too, without a re-preview.
+        `scripts/product-links.js` reads it with `getMetadata()`. It's a public path, the same
+        vocabulary as the worker's `path`.
+      - **Detail page stays on the block:** the editor needs it (generated pages and the
+        Metadata sheet don't exist on the author render) and `aem-content` maps its path.
+      - The "Product pages folder" field is gone; its value was cleared in UE first (clearing
+        removes the property from the node). Drafts carry the `<meta>` in their head, since
+        local draft files don't get the sheet.
+      - Product Detail's canonical on `/products/product?id=12` now points at `/products/12`.
+      - Trade-off: no per-block opt-out; every Product List now links its cards.
+      Verified: editor panel shows only Detail page, canvas cards `…/product.html?id=1`;
+      aem.page cards `/products/1`…, canonical as above, no errors.
+      Spreadsheet editor quirk: Tab after a cell can jump to a new row; double-click a cell
+      to edit it, and check the stored rows (`…/metadata/jcr:content.infinity.json`).
+- [x] Discoverability config ✅ (2026-12-07): sitemap origin, index excludes (`/nav`,
+      `/footer`, `/fragments/**`, `/json2html/**`, `/products/product`), `x-robots-tag:
+      noindex` on `/json2html/**` and `/fragments/**`. Saved; takes effect with the Live
+      publish (details: configuration reference, section 9 step 9).
+- [ ] Publish to Live (needs the owner's go-ahead; this repo previews only): the 194 product
+      pages, `/products`, the Metadata sheet; then check `query-index.json` and `sitemap.xml`.
+- [ ] Server-rendered product links for crawlers that don't run JavaScript (an "all products"
+      page from json2html), if wanted.
 - [ ] A product that changes at DummyJSON changes on the page only when previewed again.
 
 React analogy: static generation (`getStaticProps` per id) where the "build" is a preview, and
