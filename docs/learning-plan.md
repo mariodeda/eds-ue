@@ -25,7 +25,7 @@ editor and the request timeline as the proof.
 | 3 | Styling and performance | ✅ Done (2 lessons deferred) | Tuned fallback fonts, section styles, hero images |
 | 4 | External API with loading states | ✅ Done | Product List block (DummyJSON) |
 | 5 | Pagination and URL state | ✅ Done | Product Browser block (Preact + Signals + htm), page-wide required-field check, Field Lab |
-| 6 | Detail pages | 🟡 Step 1, template layout and the configuration service done; JSON2HTML in progress | Product Detail block (htm without Preact, full-screen view), list → detail links, page templates with an authored layout |
+| 6 | Detail pages | 🟡 Step 1, template layout and the configuration service done; JSON2HTML overlay live on preview | Product Detail block (htm without Preact, full-screen view), list → detail links, page templates with an authored layout |
 | 7 | Query index | ⬜ To do | |
 | 8 | Authentication (DummyJSON) | ⬜ To do | |
 | 9 | Gated /profile | ⬜ To do | |
@@ -1188,7 +1188,7 @@ Practical notes:
 - New components are appended at the end of the selected container. The content tree
   reorders by drag and drop only (no move up/down), so add in the order you need.
 
-### Step 2: JSON2HTML (in progress)
+### Step 2: JSON2HTML (overlay live on preview)
 
 Needs the configuration service (the overlay is not supported with `fstab.yaml`). ✅ Done on
 2026-12-07: the site turned out to be in API mode since onboarding; the settings still in the
@@ -1235,6 +1235,21 @@ Design choices:
   needs no re-preview of the products.
 - **Why not hydration:** see "Hydration, investigated" above: BYOM strips what `hydrate()`
   would need, so the server sends content and the block draws the UI.
+
+Verified on aem.page ✅ (2026-12-07, details in the configuration reference, section 9):
+`/products/12` previewed through the admin API comes from the worker; its HTML carries the
+product without JavaScript, EDS adds a canonical and `og:image`, the images are media bus
+copies; in the browser the layout wraps it, nothing is fetched from dummyjson.com and the main
+image is the LCP. `/`, `/products` and `/products/product` still come from AEM. The content bus
+kept its ID.
+
+Not done yet:
+- [ ] Preview the other 193 products (admin API bulk preview, or one call per id).
+- [ ] Point the Product List and Product Browser cards at `/products/{id}` (today `?id=`):
+      only once every id has a page.
+- [ ] Publish to Live (needs the owner's go-ahead; this repo previews only).
+- [ ] `x-robots-tag: noindex` on `/json2html/*`: the template is a public URL.
+- [ ] A product that changes at DummyJSON changes on the page only when previewed again.
 
 React analogy: static generation (`getStaticProps` per id) where the "build" is a preview, and
 the page component receives its props from the HTML instead of a JSON blob.

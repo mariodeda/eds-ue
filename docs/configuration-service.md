@@ -521,22 +521,32 @@ worker's output has been checked:
      `/products/categories`, `/products/search`, `/products/12/x` ("Failed to fetch endpoint
      data: 404": inside `path`, but the regex finds no id, or DummyJSON has none). So
      `/products/categories`, a real DummyJSON endpoint, can't leak into a page.
-4. **Overlay in the site config** (from the signed-in browser tab), the source sent back
-   unchanged because a section `POST` replaces the section:
+4. ✅ **Overlay in the site config**, sent from the signed-in browser tab on 2026-12-07 (the
+   source sent back unchanged, because a section `POST` replaces the section):
    ```
    POST /config/mariodeda/sites/eds-ue/content.json
    { "source": { "type": "markup", "suffix": ".html",
        "url": "https://author-p88352-e749866.adobeaemcloud.com/bin/franklin.delivery/mariodeda/eds-ue/main" },
      "overlay": { "type": "markup", "url": "https://json2html.adobeaem.workers.dev/mariodeda/eds-ue/main" } }
    ```
-   Check at once: `contentBusId` still `602ae288…`; `/`, `/products`, `/products/product` still
-   200 on aem.page and aem.live. Rollback: `restoreVersion` of the version before.
-5. **Preview `/products/12`** through the admin API (`POST /preview/mariodeda/eds-ue/main/products/12`):
-   `sourceLocation` should name the worker. Then on aem.page: the HTML has the title,
-   description and product rows without JavaScript; the pictures are media bus images; in the
-   browser the layout and labels wrap it and nothing is fetched from dummyjson.com.
-6. **Preview `/products/product` and `/`** the same way: `sourceLocation` must still be the AEM
-   source (the overlay's 404 fallback).
+   Result: version 9. **`contentBusId` unchanged** (`602ae288a341…`), confirming that only the
+   source URL makes the ID. The stored source is identical (key order aside). aem.page still
+   answers 200 for `/`, `/products`, `/products/product`, `/fragments/product-page`; aem.live for
+   `/` (the others were never published to Live and were 404 there before too).
+   Rollback: `POST /config/mariodeda/sites/eds-ue.json?restoreVersion=8`.
+5. ✅ **Preview `/products/12`** (`POST /preview/mariodeda/eds-ue/main/products/12`): 200,
+   `sourceLocation` `markup:https://json2html.adobeaem.workers.dev/mariodeda/eds-ue/main/products/12`.
+   The delivered HTML on aem.page has the title, description, `template` meta, the product rows
+   and, added by EDS, a canonical (`/products/12`) and an `og:image`. DummyJSON's `.webp` images
+   were copied to the media bus (`./media_….webp` with `srcset`, `loading="lazy"`,
+   `width/height 1000`). In the browser: state `loaded`, the layout's back link and labels,
+   price $2,499.99, rating, 4 detail rows, 3 thumbnails (160 px renditions), main image 750 px
+   with `fetchpriority="high"` and it is the LCP element, **no request to dummyjson.com**, no
+   console errors. Full screen loads the 2000 px rendition and gets 1000×1000: the media bus
+   doesn't upscale past the original.
+6. ✅ **Preview `/products/product` and `/`**: `sourceLocation` is the AEM source
+   (`…/franklin.delivery/…/products/product.html`, `…/index.html`): the worker's 404 sends them
+   back to AEM. `/products/product?id=7` on aem.page still fetches from the API, as before.
 
 Later, not part of this change: bulk preview of all 194 ids, list and browser links to
 `/products/{id}`, publish to Live (needs the owner's go-ahead), `noindex` on
