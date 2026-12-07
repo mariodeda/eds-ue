@@ -192,6 +192,12 @@ repoless-authoring guide no longer works for that reason.
 ```
 
 Keys are path globs. Applies on aem.page, aem.live and through the production CDN.
+`POST …/headers.json` with that object answers 200 and the stored object ✅ (it replaces the
+section). Content paths change at once, code paths (such as the json2html template in the
+repo) after the next code sync 📄. Caveat found here: `*.aem.page` and `*.aem.live` already
+answer **`x-robots-tag: noindex, nofollow` on every URL** (that's why their default
+`robots.txt` says they are kept out of search engines), so a `noindex` header can't be told
+apart there; it matters only on the production domain ✅.
 
 ### cdn
 
@@ -296,15 +302,6 @@ can set `origin: https://host` for its URLs when there is no `cdn.prod.host`. Bo
 effect when the index or sitemap is rebuilt: excludes apply to pages indexed from then on,
 and the index is written on **publish to Live**, so a config change alone leaves
 `query-index.json` and `sitemap.xml` as they were ✅.
-
-### headers
-
-`POST …/headers.json`, body `{ "<path glob>": [{ "key": "…", "value": "…" }] }`, answers 200
-with the stored object ✅. Applied to preview and live; content paths at once, code paths
-(such as the json2html template in the repo) after the next code sync 📄. Caveat found here:
-`*.aem.page` and `*.aem.live` already answer **`x-robots-tag: noindex, nofollow` on every
-URL** (that's why their default `robots.txt` says they are kept out of search engines), so a
-`noindex` header can't be told apart there; it matters only on the production domain ✅.
 
 ### webhooks, events
 
@@ -590,6 +587,39 @@ worker's output has been checked:
     no-op). Result: `query-index.json` and `sitemap.xml` list 196 URLs, all on
     `main--eds-ue--mariodeda.aem.live`.
 
+11. ✅ **All products page** (2026-12-07, preview): `/all-products`, every product as a plain
+    link in the server HTML, for crawlers that don't run JavaScript (the Product Browser draws
+    its cards in the browser). A second worker rule; the whole worker config now lives in the
+    repo as `json2html/_worker-config.json` (`_*` keeps it off the code bus, `.hlxignore`) and
+    is sent with
+    ```bash
+    curl -sS -X POST https://json2html.adobeaem.workers.dev/config/mariodeda/eds-ue/main -H "Authorization: token $(pbpaste)" -H 'Content-Type: application/json' --data @json2html/_worker-config.json
+    ```
+    (token copied to the clipboard first, `pbcopy < /dev/null` after). The `POST` replaces
+    the whole config: always send every rule. Answer: `Config updated`.
+    - The URL is outside `/products/` on purpose: the worker matches `path` as a prefix and
+      the docs don't say which rule wins when two match, so `/products/all` could have hit the
+      product rule (its `\d+$` regex fails → 404). `/all-products` matches only its own rule.
+    - Endpoint `https://dummyjson.com/products?limit=0&select=title&sortBy=title&order=asc`
+      (194 × id and title, A to Z); no `regex`, no `{{id}}`, which the worker accepts ✅.
+    - Template `json2html/product-index.html`: `<meta name="template"
+      content="product-index">` and one `<ul>` of `<a href="/products/{{id}}">`; no `<title>`.
+    - Authored around it: the layout `/fragments/product-index` (back link, `All products`
+      h1, intro), merged by `scripts/template-layout.js` like the product pages' layout; the
+      `<title>` and description come from the Metadata sheet row `/all-products` (new
+      `title` and `description` columns). Empty cells in the `/**` row don't blank other
+      pages' titles ✅.
+    - Checked: worker direct `GET /all-products` 200 with 194 `<li>`, `/products/12` still
+      200, `/products/product` and `/` 404 (AEM fallback kept); admin preview answered with
+      `sourceLocation: markup:https://json2html…/all-products`; aem.page server HTML has the
+      sheet's title and description, a canonical, 194 links, the template's comment stripped;
+      in the browser the layout shows above the list (3 columns from 900 px), no errors.
+    - `/products` got an authored link to it (a Text after the Product Browser, link typed as
+      the public path `/all-products`, since the page doesn't exist in AEM), so the listing's
+      server HTML now leads crawlers to every product.
+    - Not on Live yet (needs the owner's go-ahead): `/all-products`, `/fragments/product-index`,
+      the updated `/metadata.json` and `/products`.
+
 - Later modules: an API key for CI (module 10), site tokens if a gated preview is wanted
   (module 9), a second site on the same repo to try repoless.
 
@@ -611,3 +641,62 @@ worker's output has been checked:
   control; use API keys for anything automated.
 - **Canonical site:** with repoless, the site named like the repo must keep existing.
 - **Author cache:** AEM caches `config.json` (5 minutes by default); an editor change may lag.
+- **`PUT` creates, `POST` replaces** a config file such as `content/query.yaml`: a `PUT` on an
+  existing one answers `409 Config already exists`.
+- **Index and sitemap settings act at the next indexing.** Excludes don't remove rows already
+  indexed (`DELETE /index/…/{path}` does); the index is written on publish to Live.
+- **The json2html config is one array, replaced whole** by each `POST`. Keep it in the repo
+  (`json2html/_worker-config.json`) and send the file, never a hand-typed subset.
+- **A page and what it loads go Live together.** A generated product page loads its layout
+  fragment; publishing one without the other leaves the Live page without its layout.
+
+## 11. Outside the repository: what exists and where (2026-12-07)
+
+The repository holds the code, the templates and the worker config file. Everything below lives
+elsewhere and is not restored by a `git clone`; this is the list to check or rebuild from.
+
+**Site config** (`https://admin.hlx.page/config/mariodeda/sites/eds-ue.json`, version 10;
+read it signed in, versions and `restoreVersion` for history):
+
+| Section | Value |
+|---|---|
+| `code` | GitHub `mariodeda/eds-ue` |
+| `content.source` | `markup`, `https://author-p88352-e749866.adobeaemcloud.com/bin/franklin.delivery/mariodeda/eds-ue/main`, suffix `.html` |
+| `content.overlay` | `markup`, `https://json2html.adobeaem.workers.dev/mariodeda/eds-ue/main` |
+| `access.admin` | roles `admin` (the owner's Adobe ID) and `config_admin` (AEM technical account) |
+| `public` | `{ "xwalk": { "multi-field": { "enabled": true } } }`, served at `/config.json` |
+| `sidekick` | `project: "AEM XWalk Boilerplate"`, `editUrlLabel: "AEM Editor"`, `editUrlPattern: "{{contentSourceUrl}}{{pathname}}?cmd=open"` |
+| `headers` | `x-robots-tag: noindex` on `/fragments/**` and `/json2html/**` |
+| `content/query.yaml` | index `pages`: include `/**`; exclude `/**.json`, `/nav`, `/footer`, `/fragments/**`, `/json2html/**`, `/products/product`; target `/query-index.json`; properties `lastModified`, `robots` |
+| `content/sitemap.yaml` | `default`: origin `https://main--eds-ue--mariodeda.aem.live`, source `/query-index.json`, destination `/sitemap.xml`, `lastmod: YYYY-MM-DD` |
+| not set | `cdn` (no production host), `robots.txt`, `public.paths` (AEM's default mapping `/content/aem-eds-test/` → `/` applies), `metadata` (default `/metadata.json`) |
+
+**json2html worker** (`https://json2html.adobeaem.workers.dev/config/mariodeda/eds-ue/main`):
+exactly `json2html/_worker-config.json` (rules `/products/` and `/all-products`). Writing needs
+the owner's admin token; reading isn't possible anonymously, so the file is the record.
+
+**AEM author content** (`/content/aem-eds-test`, site `aem-eds-test`) made for module 6:
+
+| Page | What it holds | Edited in |
+|---|---|---|
+| `/products` | Product Browser (page size, Detail page `…/products/product`, all labels) + Text link "All products, A to Z" → `/all-products` | Universal Editor |
+| `/products/product` | Product Detail template page (`?id=`), Page template "Product Page" | Universal Editor |
+| `/fragments/product-page` | layout of every product page: back link "← All products" + Product Detail labels | Universal Editor |
+| `/fragments/product-index` | layout of `/all-products`: "← Product browser" link, `All products` h1, intro | Universal Editor |
+| `/metadata` | Metadata sheet, columns `url`, `product-folder`, `title`, `description`; rows `/**` → `product-folder` `/products`; `/all-products` → title "All products", description "Every product in the catalog, A to Z, each linked to its own page." | Sites console (spreadsheet) |
+
+**Published state:**
+
+| | Preview (aem.page) | Live (aem.live) |
+|---|---|---|
+| `/`, `/nav`, `/footer` | ✅ | ✅ (`/nav`, `/footer` removed from the index only) |
+| `/products` | ✅ with the all-products link | ✅ without it (older version) |
+| `/products/product` | ✅ | ✗ (on purpose) |
+| `/products/1` … `/products/194` | ✅ (from the worker) | ✅ |
+| `/all-products` | ✅ (from the worker) | ✗ (needs go-ahead) |
+| `/fragments/product-page` | ✅ | ✅ |
+| `/fragments/product-index` | ✅ | ✗ (needs go-ahead) |
+| `/metadata.json` | ✅ with the `/all-products` row | ✅ without it (older version) |
+
+Generated pages don't change when DummyJSON does: re-preview (and re-publish) them, one
+`POST /preview/…/{path}` each, or the bulk job for many.

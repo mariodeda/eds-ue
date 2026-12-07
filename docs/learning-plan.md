@@ -25,7 +25,7 @@ editor and the request timeline as the proof.
 | 3 | Styling and performance | ✅ Done (2 lessons deferred) | Tuned fallback fonts, section styles, hero images |
 | 4 | External API with loading states | ✅ Done | Product List block (DummyJSON) |
 | 5 | Pagination and URL state | ✅ Done | Product Browser block (Preact + Signals + htm), page-wide required-field check, Field Lab |
-| 6 | Detail pages | 🟡 Step 1, template layout and the configuration service done; JSON2HTML overlay live on preview, cards link to it | Product Detail block (htm without Preact, full-screen view), list → detail links, page templates with an authored layout |
+| 6 | Detail pages | 🟡 Steps 1–2 done: 194 generated product pages live, folder in the Metadata sheet, index and sitemap; all products page on preview (Live pending) | Product Detail block (htm without Preact, full-screen view), list → detail links, page templates with an authored layout |
 | 7 | Query index | ⬜ To do | |
 | 8 | Authentication (DummyJSON) | ⬜ To do | |
 | 9 | Gated /profile | ⬜ To do | |
@@ -1190,7 +1190,7 @@ Practical notes:
 - New components are appended at the end of the selected container. The content tree
   reorders by drag and drop only (no move up/down), so add in the order you need.
 
-### Step 2: JSON2HTML (overlay live on preview)
+### Step 2: JSON2HTML (product pages live, all products page on preview)
 
 Needs the configuration service (the overlay is not supported with `fstab.yaml`). ✅ Done on
 2026-12-07: the site turned out to be in API mode since onboarding; the settings still in the
@@ -1317,8 +1317,27 @@ Not done yet:
         the page, and the sitemap follows.
       Verified on aem.live: `/products/12` with layout, back link and self canonical;
       `/products` cards link `/products/1`…; no console errors.
-- [ ] Server-rendered product links for crawlers that don't run JavaScript (an "all products"
-      page from json2html), if wanted.
+- [x] All products page ✅ (2026-12-07, preview): `/all-products`, every product as a plain
+      link in the server HTML, for crawlers that don't run JavaScript.
+      - A second json2html rule (no `{{id}}`): DummyJSON's list endpoint, A to Z, rendered by
+        `json2html/product-index.html`. The worker config is now a file in the repo,
+        `json2html/_worker-config.json`, sent whole by the owner (token).
+      - URL outside `/products/` so it can't collide with the product rule's prefix.
+      - Authored: the layout `/fragments/product-index` (template `product-index` in
+        `TEMPLATES`, same merge as the product pages) and the page title and description
+        in the Metadata sheet (new `title`, `description` columns, row `/all-products`); the
+        template writes no `<title>`. Links in the template are `/products/{{id}}`: the folder
+        is written in three places now (sheet, worker `path`, this template).
+      - `/products` links to it (authored Text after the Product Browser), so a crawler
+        reaching the listing finds every product without JavaScript.
+      - Styles: the list in 1/2/3 columns (`body.product-index` in `styles/styles.css`, not
+        lazy, so it doesn't reflow).
+      Verified: worker direct, admin preview from the worker, server HTML (title and
+      description from the sheet, 194 links), browser (layout above the list, no errors).
+      Details and the full outside-the-repo inventory: configuration reference, section 9
+      step 11 and section 11.
+- [ ] Publish the all products page to Live (needs the owner's go-ahead):
+      `/fragments/product-index`, `/metadata.json`, `/all-products`, `/products`.
 - [ ] A product that changes at DummyJSON changes on the page only when previewed again.
 
 React analogy: static generation (`getStaticProps` per id) where the "build" is a preview, and

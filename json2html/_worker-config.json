@@ -1,0 +1,13 @@
+[
+  {
+    "path": "/products/",
+    "endpoint": "https://dummyjson.com/products/{{id}}",
+    "regex": "/\\d+$/",
+    "template": "/json2html/product.html"
+  },
+  {
+    "path": "/all-products",
+    "endpoint": "https://dummyjson.com/products?limit=0&select=title&sortBy=title&order=asc",
+    "template": "/json2html/product-index.html"
+  }
+]
