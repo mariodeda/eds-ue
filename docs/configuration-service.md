@@ -427,8 +427,13 @@ One commit per group, checked before the next:
    Found on the way: with **Preview** selected, the editor's Publish dialog lists **0 items**
    for a page unchanged since its last preview, and the Publish button stays disabled; it only
    sends what changed. With Live selected the same page counts as 1 item.
-2. `tools/sidekick/config.json` → the Sidekick config still shows the project and edit link (now
-   from the config).
+2. ✅ `tools/sidekick/config.json` (commit `ff65412`, 2026-12-07). Code sync removed it from
+   aem.page at 10:13:38 UTC (404). Right after, the Sidekick config the extension reads
+   (`GET admin.hlx.page/sidekick/mariodeda/eds-ue/main/config.json`) is identical to before:
+   project, "AEM Editor" label and `{{contentSourceUrl}}{{pathname}}?cmd=open` pattern (now from
+   the `sidekick` section), plus `previewHost`, `liveHost`, `contentSourceUrl` and
+   `contentSourceType`, which the service adds itself. No cache to wait for: the admin
+   service builds this file on request.
 3. `fstab.yaml` → ❓ confirms the config's `content.source` is what's used: edit, publish to
    Preview, check aem.page; `aem up` still serves the site.
 4. `helix-query.yaml`, `helix-sitemap.yaml` → `content/query.yaml` and `sitemap.yaml` are
