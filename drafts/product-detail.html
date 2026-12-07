@@ -21,6 +21,8 @@
         <div><div>rating-label</div><div>Rated {rating} out of 5</div></div>
         <div><div>gallery-label</div><div>Product images</div></div>
         <div><div>image-label</div><div>Show image {index} of {count}</div></div>
+        <div><div>zoom-label</div><div>Open image {index} of {count} full screen</div></div>
+        <div><div>close-label</div><div>Close</div></div>
         <div><div>details-label</div><div>Product details</div></div>
         <div><div>sku-label</div><div>SKU</div></div>
         <div><div>warranty-label</div><div>Warranty</div></div>
@@ -32,7 +34,8 @@
       <h2>Test cases</h2>
       <p>Same page, different URLs: <a href="?id=12">?id=12</a>, <a href="?id=1">?id=1</a>,
         no id (<a href="/drafts/product-detail">not found</a>), <a href="?id=99999">?id=99999</a>,
-        <a href="?id=abc">?id=abc</a>. The error state: block dummyjson.com in DevTools.</p>
+        <a href="?id=abc">?id=abc</a>. The error state: block dummyjson.com in DevTools.
+        Full screen: click the main image; close with the button, Esc or a click outside it.</p>
     </div>
   </main>
   <footer></footer>

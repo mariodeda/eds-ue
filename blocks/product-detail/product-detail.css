@@ -64,6 +64,69 @@
   object-fit: contain;
 }
 
+/* the main image is a button that opens it full screen: no button look, a zoom cursor */
+.product-detail .product-detail-zoom {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+/* inset: the image box clips (overflow: hidden), an outside outline would be cut off */
+.product-detail .product-detail-zoom:focus-visible {
+  outline: 2px solid var(--link-color);
+  outline-offset: -2px;
+}
+
+/*
+ * Full-screen view. showModal() puts the dialog in the top layer, above everything on the page,
+ * whatever the block's overflow or z-index: no portal needed. Mobile: the whole screen.
+ */
+.product-detail .product-detail-lightbox {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 16px;
+  border: 0;
+  background-color: var(--background-color);
+  color: var(--text-color);
+}
+
+/* only when open: display on a closed dialog would show it */
+.product-detail .product-detail-lightbox[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px;
+}
+
+.product-detail .product-detail-lightbox::backdrop {
+  background-color: rgb(0 0 0 / 75%);
+}
+
+.product-detail .product-detail-lightbox-close {
+  justify-self: end;
+}
+
+/* fills the space: a 600 px image is scaled up, and clicks around it stay on the image */
+.product-detail .product-detail-lightbox img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* the page behind doesn't scroll while the view is open */
+html:has(.product-detail .product-detail-lightbox[open]) {
+  overflow: hidden;
+}
+
 .product-detail .product-detail-thumbs {
   display: flex;
   flex-wrap: wrap;
@@ -202,6 +265,16 @@
 @keyframes product-detail-pulse {
   50% {
     opacity: 0.5;
+  }
+}
+
+/* tablet and up: a large box over the dimmed page; a click on the dimmed part closes it */
+@media (width >= 600px) {
+  .product-detail .product-detail-lightbox {
+    width: calc(100% - 64px);
+    height: calc(100% - 64px);
+    margin: auto;
+    border-radius: 8px;
   }
 }
 

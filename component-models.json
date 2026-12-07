@@ -1181,6 +1181,22 @@
       },
       {
         "component": "text",
+        "name": "zoom-label",
+        "label": "Full-screen button",
+        "description": "Names the main image's button that opens it full screen. {index} and {count} are replaced; without it (or the close button) the image doesn't open full screen",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "close-label",
+        "label": "Close full screen",
+        "description": "The button that closes the full-screen image",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "text",
         "name": "details-label",
         "label": "Details heading",
         "valueType": "string",

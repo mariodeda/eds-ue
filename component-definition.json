@@ -386,6 +386,8 @@
                   "rating-label": "Rated {rating} out of 5",
                   "gallery-label": "Product images",
                   "image-label": "Show image {index} of {count}",
+                  "zoom-label": "Open image {index} of {count} full screen",
+                  "close-label": "Close",
                   "details-label": "Product details",
                   "sku-label": "SKU",
                   "warranty-label": "Warranty",
