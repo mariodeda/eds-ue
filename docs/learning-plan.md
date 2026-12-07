@@ -1227,8 +1227,10 @@ and in the overlay config changes?
 
 ## Module 7: Query index
 
-**Goal:** index authored pages (the `query.yaml` of the configuration service once the site
-has moved, `helix-query.yaml` before) and build listings from `query-index.json`.
+**Goal:** index authored pages (`content/query.yaml` in the configuration service; this site
+has no `helix-query.yaml` any more) and build listings from `query-index.json`. Start from the
+finding in the [Configuration service reference](configuration-service.md): the index is built on
+**publish to Live**, so pages only ever previewed are missing from it.
 
 ## Module 8: Authentication (DummyJSON)
 

@@ -113,14 +113,19 @@ $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Env
 
 ## 5. Configuration files
 
-The site's real configuration is in the configuration service (API mode since it was
-created). `helix-query.yaml` and `helix-sitemap.yaml` below are overridden by it.
-`fstab.yaml` is gone: the content source is the site config's `content.source` (the same AEM
-`/bin/franklin.delivery/mariodeda/eds-ue/main` endpoint, `markup`, suffix `.html`).
-`xwalk.json` and `tools/sidekick/config.json` are gone too: the multi-field setting is
-`public.xwalk` (served at `/config.json`) and the Sidekick's project name and "AEM Editor" link
-are the `sidekick` section, both in the site config. The others are deleted as planned in
-[Configuration service reference](configuration-service.md#9-finishing-the-move-on-this-site).
+The site's configuration lives in the configuration service (API mode since it was created),
+not in repository files; the [Configuration service reference](configuration-service.md) has all
+of it and how to read and change it. The files that used to hold it are deleted:
+
+| Former file | Now in the site config |
+|---|---|
+| `fstab.yaml` | `content.source`: the AEM `/bin/franklin.delivery/mariodeda/eds-ue/main` endpoint, `markup`, suffix `.html` |
+| `xwalk.json` | `public.xwalk` (`multi-field` enabled), served at `/config.json` |
+| `tools/sidekick/config.json` | `sidekick`: project name and the "AEM Editor" link |
+| `helix-query.yaml` | `content/query.yaml`: query index `/query-index.json` (pages, `lastModified`, `robots`) |
+| `helix-sitemap.yaml` | `content/sitemap.yaml`: `/sitemap.xml` built from the query index |
+
+What is still configured in the repository:
 
 | File | What it does |
 |---|---|
@@ -131,8 +136,6 @@ are the `sidekick` section, both in the site config. The others are deleted as p
 | `scripts/vendor/preact.min.js` | **Generated** by `npm run build:vendor:preact` from `tools/build/preact-entry.js`: Preact, Signals and htm in one file, used by the Product Browser block. Rebuild only when upgrading the pinned versions in `package.json`. |
 | `scripts/vendor/htm-dom.min.js` | **Generated** by `npm run build:vendor:htm` from `tools/build/htm-dom-entry.js`: `htm/mini` and an `h()` that builds real DOM, used by the Product Detail block. Rebuild after changing the entry or upgrading htm. `npm run build:vendor` builds both. |
 | `docs/content-modeling-cheatsheet.pdf` | **Generated** by `npm run build:pdf` from the Markdown (`tools/build/build-pdf.mjs`): marked renders it, a local Chrome or Edge prints it headless on A4 (`CHROME_PATH` for another Chromium browser). `npm run build:pdf -- docs/<name>.md` prints any other doc. Rebuild after changing the cheatsheet. |
-| `helix-query.yaml` | Query index (`/query-index.json`): which pages and which properties. |
-| `helix-sitemap.yaml` | Sitemap built from the query index. |
 | `.hlxignore` | Files never served on `aem.page` / `aem.live` (same syntax as `.gitignore`). |
 | `.husky/pre-commit.mjs` | Git hook: rebuilds and stages the component JSON when a `_*.json` is staged. |
 | `.github/workflows/main.yaml` | CI on every push: `npm ci` and `npm run lint` on Ubuntu, Node 24. |
