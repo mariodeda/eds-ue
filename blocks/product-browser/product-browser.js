@@ -13,11 +13,13 @@
  *   <div class="product-browser">
  *     <div><div>page-size</div><div>12</div></div>
  *     <div><div>search-label</div><div>Search products</div></div>
+ *     <div><div>product-folder</div><div><a href="/products">…</a></div></div>
  *     <div><div>detail-page</div><div><a href="/products/product">…</a></div></div>
  *     …
  *   </div>
- * With a detail page set, each product title links to it with the product's id
- * (/products/product?id=12), read by the Product Detail block (module 6).
+ * With a product pages folder or a detail page set, each product title links to the product's
+ * page: /products/12 (generated pages) or /products/product?id=12 (the template page). Which
+ * one, and why the editor differs: scripts/product-links.js (module 6).
  *
  * Preact owns everything inside the block. That is fine here because the block has no
  * inline-editable content: the settings are edited in the properties panel, and the
@@ -26,6 +28,7 @@
 
 import { readBlockConfig } from '../../scripts/aem.js';
 import { isInEditor } from '../../scripts/scripts.js';
+import { productHref, readProductLinks } from '../../scripts/product-links.js';
 import {
   html, render, signal, computed, effect, batch, useRef,
 } from '../../scripts/vendor/preact.min.js';
@@ -73,30 +76,13 @@ const isHttpsUrl = (value) => {
  */
 function getConfig(block) {
   const config = readBlockConfig(block);
-  const settings = ['page-size', 'detail-page'];
+  const settings = ['page-size', 'product-folder', 'detail-page'];
   const labels = Object.fromEntries(Object.entries(config)
     .filter(([key, value]) => !settings.includes(key) && typeof value === 'string' && value.trim())
     .map(([key, value]) => [key, value.trim()]));
   const size = Number.parseInt(config['page-size'], 10);
   const pageSize = Number.isInteger(size) ? Math.min(Math.max(size, 1), MAX_PAGE_SIZE) : 0;
-  const detailPage = typeof config['detail-page'] === 'string' ? config['detail-page'].trim() : '';
-  return { labels, pageSize: pageSize || DEFAULT_PAGE_SIZE, detailPage };
-}
-
-/**
- * The link to a product's detail page: the authored page with ?id=. Same-origin links stay
- * relative, so they work on localhost, aem.page, aem.live and in the editor alike.
- * @returns {string|null} null without a detail page or a valid id
- */
-function detailHref(detailPage, id) {
-  if (!detailPage || !Number.isInteger(id)) return null;
-  try {
-    const url = new URL(detailPage, window.location.href);
-    url.searchParams.set('id', id);
-    return url.origin === window.location.origin ? `${url.pathname}${url.search}` : url.href;
-  } catch {
-    return null;
-  }
+  return { labels, pageSize: pageSize || DEFAULT_PAGE_SIZE, links: readProductLinks(config) };
 }
 
 /* ---------- URL state ---------- */
@@ -416,11 +402,11 @@ function SkeletonCard() {
   `;
 }
 
-function ProductCard({ product, labels, detailPage }) {
+function ProductCard({ product, labels, links }) {
   const rating = Number.isFinite(product.rating) ? product.rating.toFixed(1) : '';
   const ratingText = rating && format(labels['rating-label'], { rating });
   const title = product.title || labels['untitled-label'];
-  const href = detailHref(detailPage, product.id);
+  const href = productHref(links, product.id, links.inEditor);
   // API text is rendered as text: Preact escapes it, it is never parsed as HTML
   return html`
     <li class="product-browser-item">
@@ -447,7 +433,7 @@ function ProductCard({ product, labels, detailPage }) {
 }
 
 function Results({
-  store, labels, pageSize, detailPage,
+  store, labels, pageSize, links,
 }) {
   const { status, products, actions } = store;
 
@@ -479,7 +465,7 @@ function Results({
   // loading another page: the current products stay, dimmed, until the new ones arrive
   return html`
     <ul class="product-browser-items" aria-busy=${status.value === 'loading' ? 'true' : undefined}>
-      ${products.value.map((product) => html`<${ProductCard} key=${product.id} product=${product} labels=${labels} detailPage=${detailPage} />`)}
+      ${products.value.map((product) => html`<${ProductCard} key=${product.id} product=${product} labels=${labels} links=${links} />`)}
     </ul>
   `;
 }
@@ -552,7 +538,7 @@ function Pagination({ store, labels, onNavigate }) {
  * signals themselves: Preact then updates those two text nodes directly, without re-rendering.
  */
 function ProductBrowser({
-  store, labels, pageSize, detailPage, id, block,
+  store, labels, pageSize, links, id, block,
 }) {
   const summaryRef = useRef(null);
 
@@ -567,7 +553,7 @@ function ProductBrowser({
     <${Toolbar} store=${store} labels=${labels} id=${id} />
     <p class="product-browser-summary" tabindex="-1" ref=${summaryRef}>${store.summary}</p>
     <p class="product-browser-sr" role="status">${store.announcement}</p>
-    <${Results} store=${store} labels=${labels} pageSize=${pageSize} detailPage=${detailPage} />
+    <${Results} store=${store} labels=${labels} pageSize=${pageSize} links=${links} />
     <${Pagination} store=${store} labels=${labels} onNavigate=${onNavigate} />
   `;
 }
@@ -577,9 +563,11 @@ function ProductBrowser({
  * @param {Element} block The block element
  */
 export default function decorate(block) {
-  const { labels, pageSize, detailPage } = getConfig(block);
+  const { labels, pageSize, links: authoredLinks } = getConfig(block);
   // in the Universal Editor the state stays in memory: the editor's frame URL is left alone
   const syncUrl = !isInEditor(block);
+  // the cards' link target depends on the editor too (scripts/product-links.js)
+  const links = { ...authoredLinks, inEditor: !syncUrl };
   const store = createStore({ labels, pageSize, syncUrl });
   instanceCount += 1;
   const id = `product-browser-${instanceCount}`;
@@ -588,7 +576,7 @@ export default function decorate(block) {
   // so the toolbar and placeholders are in place before the block is shown (no layout shift)
   block.replaceChildren();
   render(html`
-    <${ProductBrowser} store=${store} labels=${labels} pageSize=${pageSize} detailPage=${detailPage} id=${id} block=${block} />
+    <${ProductBrowser} store=${store} labels=${labels} pageSize=${pageSize} links=${links} id=${id} block=${block} />
   `, block);
 
   if (!syncUrl) return;

@@ -7,10 +7,12 @@
  *   <div class="product-list">
  *     <div><div>category</div><div>smartphones</div></div>
  *     <div><div>limit</div><div>8</div></div>
+ *     <div><div>product-folder</div><div><a href="/products">…</a></div></div>
  *     <div><div>detail-page</div><div><a href="/products/product">…</a></div></div>
  *   </div>
- * With a detail page set, each product title links to it with the product's id
- * (/products/product?id=12): the Product Detail block reads that id (module 6).
+ * With a product pages folder or a detail page set, each product title links to the product's
+ * page: /products/12 (generated pages) or /products/product?id=12 (the template page). Which
+ * one, and why the editor differs: scripts/product-links.js (module 6).
  * A setting left empty may arrive as an empty value or as no row at all: both fall back to
  * the defaults below.
  *
@@ -19,6 +21,8 @@
  */
 
 import { readBlockConfig } from '../../scripts/aem.js';
+import { isInEditor } from '../../scripts/scripts.js';
+import { productHref, readProductLinks } from '../../scripts/product-links.js';
 
 const API = 'https://dummyjson.com/products';
 // ask only for what the card shows: a smaller response, parsed faster
@@ -35,7 +39,7 @@ const price = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD
 /**
  * Reads the authored settings, with safe defaults for missing or invalid values.
  * @param {Element} block
- * @returns {{category: string, limit: number, detailPage: string}}
+ * @returns {{category: string, limit: number, links: {folder: string, detailPage: string}}}
  */
 function getSettings(block) {
   const config = readBlockConfig(block);
@@ -44,24 +48,8 @@ function getSettings(block) {
   return {
     category,
     limit: Number.isInteger(limit) ? Math.min(Math.max(limit, 1), MAX_LIMIT) : DEFAULT_LIMIT,
-    detailPage: typeof config['detail-page'] === 'string' ? config['detail-page'].trim() : '',
+    links: readProductLinks(config),
   };
-}
-
-/**
- * The link to a product's detail page: the authored page with ?id=. Same-origin links stay
- * relative, so they work on localhost, aem.page, aem.live and in the editor alike.
- * @returns {string|null} null without a detail page or a valid id
- */
-function detailHref(detailPage, id) {
-  if (!detailPage || !Number.isInteger(id)) return null;
-  try {
-    const url = new URL(detailPage, window.location.href);
-    url.searchParams.set('id', id);
-    return url.origin === window.location.origin ? `${url.pathname}${url.search}` : url.href;
-  } catch {
-    return null;
-  }
 }
 
 /**
@@ -121,9 +109,9 @@ function renderSkeletonItem() {
 /**
  * Builds a product card.
  * @param {object} product a DummyJSON product (only the FIELDS above)
- * @param {string} detailPage the authored detail page, or ''
+ * @param {string|null} href the product page link, or null for no link
  */
-function renderProduct(product, detailPage) {
+function renderProduct(product, href) {
   const item = createElement('li', 'product-list-item');
 
   const image = createElement('div', 'product-list-image');
@@ -150,9 +138,8 @@ function renderProduct(product, detailPage) {
     meta.append(rating);
   }
 
-  // with a detail page, the title is the card's link; the CSS stretches it over the card
+  // with a product page, the title is the card's link; the CSS stretches it over the card
   const title = createElement(TITLE_TAG, 'product-list-title');
-  const href = detailHref(detailPage, product.id);
   const titleText = product.title || 'Untitled product';
   if (href) {
     const link = createElement('a', 'product-list-link', titleText);
@@ -189,7 +176,11 @@ async function load(block, settings, ui) {
   try {
     const products = await fetchProducts(settings);
     if (products.length) {
-      const items = products.map((product) => renderProduct(product, settings.detailPage));
+      const inEditor = isInEditor(block);
+      const items = products.map((product) => renderProduct(
+        product,
+        productHref(settings.links, product.id, inEditor),
+      ));
       list.replaceChildren(...items);
       block.dataset.state = 'loaded';
       status.textContent = `${products.length} products`;

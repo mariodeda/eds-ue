@@ -921,9 +921,16 @@
       },
       {
         "component": "aem-content",
+        "name": "product-folder",
+        "label": "Product pages folder",
+        "description": "Optional: where the generated product pages live, for example /products. Each product then links to its own page there (…/products/12). On the site this wins over Detail page.",
+        "valueType": "string"
+      },
+      {
+        "component": "aem-content",
         "name": "detail-page",
         "label": "Detail page",
-        "description": "Optional: the page with the Product Detail block. Each product then links to it with its id (…?id=12).",
+        "description": "Optional: the page with the Product Detail block that reads the id from the URL. Each product then links to it with its id (…?id=12). Used when no folder is set, and always in the editor, where the generated pages don't exist.",
         "valueType": "string"
       },
       {
@@ -1359,9 +1366,16 @@
       },
       {
         "component": "aem-content",
+        "name": "product-folder",
+        "label": "Product pages folder",
+        "description": "Optional: where the generated product pages live, for example /products. Each product then links to its own page there (…/products/12). On the site this wins over Detail page.",
+        "valueType": "string"
+      },
+      {
+        "component": "aem-content",
         "name": "detail-page",
         "label": "Detail page",
-        "description": "Optional: the page with the Product Detail block. Each product then links to it with its id (…?id=12).",
+        "description": "Optional: the page with the Product Detail block that reads the id from the URL. Each product then links to it with its id (…?id=12). Used when no folder is set, and always in the editor, where the generated pages don't exist.",
         "valueType": "string"
       }
     ]
