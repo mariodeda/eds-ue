@@ -502,7 +502,13 @@ worker's output has been checked:
    `path` is a prefix; `regex` picks the id from the end of the path; `{{id}}` goes into the
    endpoint. `/products/product` (the `?id=` template page) is under the same prefix but has no
    digits at the end, so the worker should answer 404 for it and preview falls back to AEM ❓.
-3. **Check the worker directly**, before the site uses it (public `GET`s):
+   Baseline before any config ✅ (2026-12-07): the worker answers **500** "Internal Server
+   Error" for every path of this site (`/products/12`, `/products/product`), and 401 for an
+   unauthenticated config request.
+3. **Check the worker directly**, before the site uses it (public `GET`s). Only a **404** for
+   paths it doesn't handle is safe: preview falls back to AEM on "not found", and a 500 for
+   `/` would likely break the preview of every AEM page, so the overlay goes in only if this
+   check passes:
    `https://json2html.adobeaem.workers.dev/mariodeda/eds-ue/main/products/12` → the rendered
    page; `…/products/product`, `…/products`, `…/` → 404.
 4. **Overlay in the site config** (from the signed-in browser tab), the source sent back
