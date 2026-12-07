@@ -511,6 +511,16 @@ worker's output has been checked:
    check passes:
    `https://json2html.adobeaem.workers.dev/mariodeda/eds-ue/main/products/12` → the rendered
    page; `…/products/product`, `…/products`, `…/` → 404.
+   ✅ Config set by the site admin on 2026-12-07 (the worker answered `Config updated`; the
+   token went in from the clipboard with `$(pbpaste)`, never on screen). Then:
+   - `/products/12` → 200 `text/html`: the template filled in as expected (title, description,
+     template meta, 3 pictures, 9 data rows). Mustache escapes `/` in the image URLs as
+     `&#x2F;`, which any HTML parser decodes.
+   - 404 for `/`, `/nav`, `/products`, `/fragments/product-page` ("Not found": outside
+     `path`) and for `/products/product`, `/products/99999`, `/products/abc`,
+     `/products/categories`, `/products/search`, `/products/12/x` ("Failed to fetch endpoint
+     data: 404": inside `path`, but the regex finds no id, or DummyJSON has none). So
+     `/products/categories`, a real DummyJSON endpoint, can't leak into a page.
 4. **Overlay in the site config** (from the signed-in browser tab), the source sent back
    unchanged because a section `POST` replaces the section:
    ```
