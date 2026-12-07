@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!--
+  JSON2HTML template for product pages (learning plan, module 6 step 2).
+  The json2html worker renders it with Mustache for /products/{id} from
+  https://dummyjson.com/products/{id}; the result is ingested like any BYOM page (preview), so
+  only sections, blocks and semantic content survive: no classes inside blocks, no attributes
+  beyond src/alt/href, no scripts.
+
+  Contract with blocks/product-detail/product-detail.js:
+  - first row, one cell: the product as semantic content (pictures, the h1 title, the
+    description paragraph), what crawlers read without JavaScript;
+  - then one two-cell row per data field; the block reads them by name (toClassName of the
+    first cell: brand, category, price, rating, availability, sku, warranty, shipping, returns).
+  Labels are not here: they are authored on /fragments/product-page, which the Product Page
+  template (meta "template") puts around this page in the browser (scripts/template-layout.js).
+-->
+<html>
+<head>
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}">
+  <meta name="template" content="product-page">
+</head>
+<body>
+  <header></header>
+  <main>
+    <div>
+      <div class="product-detail">
+        <div>
+          <div>
+            {{#images}}
+            <p><picture><img src="{{.}}" alt="{{title}}"></picture></p>
+            {{/images}}
+            <h1>{{title}}</h1>
+            {{#description}}<p>{{.}}</p>{{/description}}
+          </div>
+        </div>
+        {{#brand}}<div><div>Brand</div><div>{{.}}</div></div>{{/brand}}
+        {{#category}}<div><div>Category</div><div>{{.}}</div></div>{{/category}}
+        <div><div>Price</div><div>{{price}}</div></div>
+        <div><div>Rating</div><div>{{rating}}</div></div>
+        {{#availabilityStatus}}<div><div>Availability</div><div>{{.}}</div></div>{{/availabilityStatus}}
+        {{#sku}}<div><div>SKU</div><div>{{.}}</div></div>{{/sku}}
+        {{#warrantyInformation}}<div><div>Warranty</div><div>{{.}}</div></div>{{/warrantyInformation}}
+        {{#shippingInformation}}<div><div>Shipping</div><div>{{.}}</div></div>{{/shippingInformation}}
+        {{#returnPolicy}}<div><div>Returns</div><div>{{.}}</div></div>{{/returnPolicy}}
+      </div>
+    </div>
+  </main>
+  <footer></footer>
+</body>
+</html>
