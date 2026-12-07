@@ -112,6 +112,11 @@ $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Env
 
 ## 5. Configuration files
 
+The site still runs in document mode: `fstab.yaml`, `xwalk.json`, `helix-query.yaml`,
+`helix-sitemap.yaml` and `tools/sidekick/config.json` below are its configuration. They move
+to the configuration service, and are then deleted, as planned in
+[Configuration service reference](configuration-service.md#9-migration-plan-for-this-site).
+
 | File | What it does |
 |---|---|
 | `fstab.yaml` | Content source: the AEM author's `/bin/franklin.delivery/mariodeda/eds-ue/main` endpoint, type `markup`. |

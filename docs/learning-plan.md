@@ -12,7 +12,8 @@ editor and the request timeline as the proof.
 
 **Companion docs:** [Local setup](local-setup.md) ·
 [Content modeling cheatsheet](content-modeling-cheatsheet.md) (a [PDF](content-modeling-cheatsheet.pdf) snapshot of 2026-12-06; the Markdown is current) ·
-[Universal Editor reference](universal-editor-reference.md) (what the editor verifiably does, collected from the findings below).
+[Universal Editor reference](universal-editor-reference.md) (what the editor verifiably does, collected from the findings below) ·
+[Configuration service reference](configuration-service.md) (what it adds over `fstab.yaml`, and this site's move to it).
 
 ## Progress
 
@@ -1190,7 +1191,8 @@ Practical notes:
 ### Next: step 2, JSON2HTML
 
 Needs the site moved from `fstab.yaml` to the configuration service (the overlay is not
-supported with `fstab.yaml`), then an overlay content source pointing at
+supported with `fstab.yaml`; capabilities, current state and the phased move are in the
+[Configuration service reference](configuration-service.md)), then an overlay content source pointing at
 `https://json2html.adobeaem.workers.dev/<org>/<site>/<branch>`, set with an admin
 token. Lookup goes to the overlay first and falls back to the AEM pages. The Mustache
 template, kept in the repo at `/json2html/product.html` (not `/templates/`, a name close to the
@@ -1224,7 +1226,8 @@ and in the overlay config changes?
 
 ## Module 7: Query index
 
-**Goal:** index authored pages with `helix-query.yaml` and build listings from `query-index.json`.
+**Goal:** index authored pages (the `query.yaml` of the configuration service once the site
+has moved, `helix-query.yaml` before) and build listings from `query-index.json`.
 
 ## Module 8: Authentication (DummyJSON)
 
