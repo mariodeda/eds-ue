@@ -29,6 +29,7 @@
  * - Template page (/products/product?id=12): the block fetches the product from DummyJSON.
  *   Client-rendered: crawlers get one URL whose HTML has no product; the block sets the title,
  *   description and canonical with JavaScript and marks unknown ids noindex (a "soft 404").
+ *   The canonical points at the generated page when the site sets a product pages folder.
  * - Generated page (/products/12, JSON2HTML, see json2html/product.html): the product is in the
  *   page's own markup, read back by element type and row name; nothing is fetched and the head
  *   is left alone (the server already wrote the title and description). The rows:
@@ -41,6 +42,7 @@
 
 import { readBlockConfig } from '../../scripts/aem.js';
 import { isInEditor } from '../../scripts/scripts.js';
+import { productPageUrl } from '../../scripts/product-links.js';
 import { html } from '../../scripts/vendor/htm-dom.min.js';
 
 const API = 'https://dummyjson.com/products';
@@ -187,9 +189,12 @@ function updateHead(product) {
   if (product.description) {
     setHead('meta[name="description"]', () => html`<meta name="description" />`, 'content', product.description);
   }
+  // the generated page (/products/12) is the product's real URL when the site has one;
+  // otherwise this template URL with its id
   const canonical = new URL(window.location.pathname, window.location.origin);
   canonical.searchParams.set('id', product.id);
-  setHead('link[rel="canonical"]', () => html`<link rel="canonical" />`, 'href', canonical.href);
+  const href = productPageUrl(product.id) || canonical.href;
+  setHead('link[rel="canonical"]', () => html`<link rel="canonical" />`, 'href', href);
 }
 
 /** Asks search engines not to index this URL: no product here, though the server said 200. */

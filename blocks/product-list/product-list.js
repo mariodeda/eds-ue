@@ -7,12 +7,12 @@
  *   <div class="product-list">
  *     <div><div>category</div><div>smartphones</div></div>
  *     <div><div>limit</div><div>8</div></div>
- *     <div><div>product-folder</div><div><a href="/products">…</a></div></div>
  *     <div><div>detail-page</div><div><a href="/products/product">…</a></div></div>
  *   </div>
- * With a product pages folder or a detail page set, each product title links to the product's
- * page: /products/12 (generated pages) or /products/product?id=12 (the template page). Which
- * one, and why the editor differs: scripts/product-links.js (module 6).
+ * Each product title links to the product's page: /products/12 when the site's Metadata sheet
+ * sets a product pages folder (generated pages), else /products/product?id=12 when the block
+ * has a detail page (the template page); with neither, no link. Why the folder is site-wide
+ * and the detail page a block setting, and why the editor differs: scripts/product-links.js.
  * A setting left empty may arrive as an empty value or as no row at all: both fall back to
  * the defaults below.
  *

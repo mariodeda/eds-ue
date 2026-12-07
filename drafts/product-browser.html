@@ -2,6 +2,8 @@
 <html>
 <head>
   <title>Product browser test</title>
+  <!-- on aem.page this comes from the Metadata sheet (/metadata.json); drafts get it here -->
+  <meta name="product-folder" content="/products">
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <script src="/scripts/aem.js" type="module"></script>
   <script src="/scripts/scripts.js" type="module"></script>
@@ -23,7 +25,6 @@
            some of them customised -->
       <div class="product-browser">
         <div><div>page-size</div><div>8</div></div>
-        <div><div>product-folder</div><div><a href="/products">/products</a></div></div>
         <div><div>detail-page</div><div><a href="/drafts/product-detail">/drafts/product-detail</a></div></div>
         <div><div>search-label</div><div>Find a product</div></div>
         <div><div>search-placeholder</div><div>Try "phone" or "Apple"</div></div>
