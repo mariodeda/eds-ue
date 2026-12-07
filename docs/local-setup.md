@@ -114,9 +114,9 @@ $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Env
 
 The site's real configuration is in the configuration service (API mode since it was
 created). `fstab.yaml`, `helix-query.yaml` and `helix-sitemap.yaml` below are overridden by it;
-`tools/sidekick/config.json` still applies until it is deleted. `xwalk.json` is gone: the
-multi-field setting is `public.xwalk` in the site config (`/config.json`). The others are
-deleted as planned in
+`xwalk.json` and `tools/sidekick/config.json` are gone: the multi-field setting is
+`public.xwalk` (served at `/config.json`) and the Sidekick's project name and "AEM Editor" link
+are the `sidekick` section, both in the site config. The others are deleted as planned in
 [Configuration service reference](configuration-service.md#9-finishing-the-move-on-this-site).
 
 | File | What it does |
@@ -132,7 +132,6 @@ deleted as planned in
 | `helix-query.yaml` | Query index (`/query-index.json`): which pages and which properties. |
 | `helix-sitemap.yaml` | Sitemap built from the query index. |
 | `.hlxignore` | Files never served on `aem.page` / `aem.live` (same syntax as `.gitignore`). |
-| `tools/sidekick/config.json` | Sidekick: its "AEM Editor" button opens the page in the author. |
 | `.husky/pre-commit.mjs` | Git hook: rebuilds and stages the component JSON when a `_*.json` is staged. |
 | `.github/workflows/main.yaml` | CI on every push: `npm ci` and `npm run lint` on Ubuntu, Node 24. |
 
