@@ -1190,9 +1190,10 @@ Practical notes:
 
 ### Next: step 2, JSON2HTML
 
-Needs the configuration service (the overlay is not supported with `fstab.yaml`). Checked on
-2026-12-07: this site has been in API mode since onboarding, so only the remaining repo
-settings move (capabilities, current state and the phases are in the
+Needs the configuration service (the overlay is not supported with `fstab.yaml`). ✅ Done on
+2026-12-07: the site turned out to be in API mode since onboarding; the settings still in the
+repo moved to the site config and `fstab.yaml`, `xwalk.json`, `helix-query.yaml`,
+`helix-sitemap.yaml` and `tools/sidekick/config.json` are deleted, each verified (all in the
 [Configuration service reference](configuration-service.md)). Then an overlay content source pointing at
 `https://json2html.adobeaem.workers.dev/<org>/<site>/<branch>`, set with an admin
 token. Lookup goes to the overlay first and falls back to the AEM pages. The Mustache
