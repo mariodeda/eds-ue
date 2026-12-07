@@ -587,7 +587,7 @@ worker's output has been checked:
     no-op). Result: `query-index.json` and `sitemap.xml` list 196 URLs, all on
     `main--eds-ue--mariodeda.aem.live`.
 
-11. ✅ **All products page** (2026-12-07, preview): `/all-products`, every product as a plain
+11. ✅ **All products page** (2026-12-07, preview, then Live): `/all-products`, every product as a plain
     link in the server HTML, for crawlers that don't run JavaScript (the Product Browser draws
     its cards in the browser). A second worker rule; the whole worker config now lives in the
     repo as `json2html/_worker-config.json` (`_*` keeps it off the code bus, `.hlxignore`) and
@@ -617,8 +617,15 @@ worker's output has been checked:
     - `/products` got an authored link to it (a Text after the Product Browser, link typed as
       the public path `/all-products`, since the page doesn't exist in AEM), so the listing's
       server HTML now leads crawlers to every product.
-    - Not on Live yet (needs the owner's go-ahead): `/all-products`, `/fragments/product-index`,
-      the updated `/metadata.json` and `/products`.
+    - Live (owner's go-ahead), in dependency order: `/fragments/product-index`,
+      `/metadata.json`, `/all-products`, `/products` (all 200). On aem.live: title and
+      description from the sheet, 194 links in the server HTML, `/products` links to it;
+      index and sitemap 197 URLs (`/`, `/products`, `/all-products`, 194 products).
+    - Browser cache: the first look on aem.live showed the list without layout or columns.
+      The server was right; the browser reused `scripts.js` / `styles.css` cached on an
+      earlier aem.live visit (`cache-control: max-age=7200`), from before the code push.
+      Fetching them with `cache: 'reload'` fixed it. Returning visitors get new code up to
+      2 hours late (see Gotchas).
 
 - Later modules: an API key for CI (module 10), site tokens if a gated preview is wanted
   (module 9), a second site on the same repo to try repoless.
@@ -647,6 +654,11 @@ worker's output has been checked:
   indexed (`DELETE /index/…/{path}` does); the index is written on publish to Live.
 - **The json2html config is one array, replaced whole** by each `POST`. Keep it in the repo
   (`json2html/_worker-config.json`) and send the file, never a hand-typed subset.
+- **Browsers cache code for 2 hours.** `scripts.js`, `styles.css` and friends are served with
+  `max-age=7200`: a visitor who loaded the site recently runs the old code for up to 2 hours
+  after a push. Content that needs new code can look broken to them meanwhile; ship code
+  first, content later, or keep new content working with old code. When testing, bypass the
+  cache (DevTools "Disable cache", or `fetch(url, { cache: 'reload' })`).
 - **A page and what it loads go Live together.** A generated product page loads its layout
   fragment; publishing one without the other leaves the Live page without its layout.
 
@@ -690,13 +702,15 @@ the owner's admin token; reading isn't possible anonymously, so the file is the 
 | | Preview (aem.page) | Live (aem.live) |
 |---|---|---|
 | `/`, `/nav`, `/footer` | ✅ | ✅ (`/nav`, `/footer` removed from the index only) |
-| `/products` | ✅ with the all-products link | ✅ without it (older version) |
+| `/products` | ✅ with the all-products link | ✅ with the all-products link |
 | `/products/product` | ✅ | ✗ (on purpose) |
 | `/products/1` … `/products/194` | ✅ (from the worker) | ✅ |
-| `/all-products` | ✅ (from the worker) | ✗ (needs go-ahead) |
+| `/all-products` | ✅ (from the worker) | ✅ |
 | `/fragments/product-page` | ✅ | ✅ |
-| `/fragments/product-index` | ✅ | ✗ (needs go-ahead) |
-| `/metadata.json` | ✅ with the `/all-products` row | ✅ without it (older version) |
+| `/fragments/product-index` | ✅ | ✅ |
+| `/metadata.json` | ✅ with the `/all-products` row | ✅ with the `/all-products` row |
+
+Index and sitemap on Live: 197 URLs, `/`, `/products`, `/all-products` and the 194 products.
 
 Generated pages don't change when DummyJSON does: re-preview (and re-publish) them, one
 `POST /preview/…/{path}` each, or the bulk job for many.
