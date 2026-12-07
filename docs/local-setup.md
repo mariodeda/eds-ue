@@ -245,8 +245,20 @@ git push origin main
   npx -y lighthouse@12 "https://main--eds-ue--mariodeda.aem.live/" --output=json --output-path=lh.json --chrome-flags="--headless=new" --only-categories=performance,accessibility,best-practices,seo
   ```
 
+  On macOS (no Chrome installed here):
+
+  ```bash
+  CHROME_PATH="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" npx -y lighthouse@12 "https://main--eds-ue--mariodeda.aem.page/" --output=json --output-path=lh.json --chrome-flags="--headless=new" --only-categories=performance
+  ```
+
   Measure `aem.live` (or `aem.page`), not `localhost`: the dev server proxies images and is
-  slower than the CDN. Run it more than once; LCP varies by ~100 ms between runs.
+  slower than the CDN. Run it more than once: LCP varies by ~100 ms between runs, and on the
+  product pages it jumps between ~2.45 s and ~3.19 s (the third-party DummyJSON chain).
+- **The mobile score can't see some delays.** It simulates the load from which script started
+  each request, so a request a script *awaits* before going on (a `fetch()`, a chain of
+  imports) doesn't count. For those, compare the request timeline instead
+  (`audits["network-requests"]` in the JSON: start and end of each request). Learning plan,
+  module 6, "Cost of the layout, measured".
 - **SEO 69 on `aem.page` / `aem.live` is expected:** both send `X-Robots-Tag: noindex, nofollow`.
   Only a production domain is indexed.
 

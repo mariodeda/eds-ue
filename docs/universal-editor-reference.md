@@ -397,6 +397,11 @@ The editor dispatches these on the instrumented elements in the page, and they b
   content. The editor replaces a block after each change without unmounting it, so clean up
   when `block.isConnected` turns false. Nodes added after the framework's render (like the
   warning box) survive re-renders, because the framework only diffs nodes it created ✅.
+- **Templates without a framework** (htm with a DOM `h()`, Product Detail): the same rule.
+  The block's own element keeps its `data-aue-*` attributes while its content is replaced,
+  so it stays selectable with its properties panel ✅.
+- **Modal UI in blocks** (Product Detail's full-screen `<dialog>`): left out in the editor. A
+  modal makes the rest of the canvas inert and would cover what the author is editing.
 
 **The required-field check** (`scripts/authoring.js` + `styles/authoring.css`) is the
 worked example. To reuse it in another xwalk project:

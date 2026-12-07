@@ -339,7 +339,8 @@ API quota was used up)
 **Goal:** paginate and filter API results, keeping state in the URL (shareable, back button works).
 
 **Approach:** an experiment with **Preact + Signals + htm** for one application-like block,
-while every other block stays vanilla JS. The aem.live FAQ supports frameworks "within
+while every other block stays vanilla JS (module 6 later gives Product Detail htm's templates
+without Preact: "htm without Preact" there). The aem.live FAQ supports frameworks "within
 application-centric blocks", keeping simple blocks plain.
 
 **Built**
@@ -724,8 +725,8 @@ application-centric blocks", keeping simple blocks plain.
 | Authoring | one layout page in the Universal Editor, `/fragments/product-page`: labels, messages, the back link | the same layout page; the Mustache template in the repo carries only product data |
 | Needs | nothing beyond the block | the configuration service (not `fstab.yaml`) and an admin token to set the overlay |
 
-They combine rather than compete: the same `renderProduct(product, labels)` draws the product
-from a fetch now and from JSON2HTML's rows later. JSON2HTML supersedes `?id=` for public pages;
+They combine rather than compete: the same `Product({ product, labels })` component draws the
+product from a fetch now and from JSON2HTML's content later. JSON2HTML supersedes `?id=` for public pages;
 the template page stays useful in the editor and for previews.
 
 React analogy: the template page is a client-rendered route (`/product/:id` with a
@@ -866,7 +867,8 @@ Built:
   - Everything else on the page follows the layout; empty sections are dropped.
   - If the layout can't be loaded, the page shows its own content (and a console warning).
   - Eager on purpose: layout and content are decorated and shown together, no layout shift.
-    The cost is more than the one request it looks like: see "Cost of the layout, measured".
+    The cost: one round trip before the page shows (three before the fix in "Cost of the
+    layout, measured").
 - **In the editor** the layout shows read-only: a page's `.plain.html` carries no
   `data-aue-*` attributes, so nothing in it can be selected. A note at the top (hidden in the
   editor's preview mode, styled in `styles/authoring.css`) says where it is edited. The page's
@@ -924,11 +926,11 @@ same content: `/fragments/product-page?id=12` (the layout page itself, no layout
 - **Why Lighthouse can't see it:** the mobile score is a simulation (Lantern) on a graph of
   which script *started* each request. `product-detail.js` is started by `aem.js`, so the
   simulation doesn't know it waited for an awaited `fetch()` or for module imports.
-- **What visitors pay** (the unthrottled request timeline): every step waits for the one
-  before, `scripts.js → template-layout.js → templates.js → product-page.plain.html →
+- **What visitors paid before the fix** (the unthrottled request timeline): every step
+  waited for the one before, `scripts.js → template-layout.js → templates.js → product-page.plain.html →
   product-detail.js`. Each step took 22–30 ms with aem.page's cache warm and ~130 ms cold.
-  On a phone (~100–150 ms per round trip) that is ~0.3–0.45 s on FCP and LCP for product
-  pages, and ~0.2–0.3 s on **every** page: the two modules are static imports of
+  On a phone (~100–150 ms per round trip) that was ~0.3–0.45 s on FCP and LCP for product
+  pages, and ~0.2–0.3 s on **every** page: the two modules were static imports of
   `scripts.js`, and the body stays hidden until its code runs. Field data (CrUX, aem.live
   RUM) would show it; the lab score doesn't.
 - For scale: at an LCP of 2.45 s, each 150 ms costs ~0.7 points (LCP weighs 25%, mobile
@@ -949,6 +951,13 @@ Lighthouse's own graph confirms the blind spot: it puts `template-layout.js` and
 all, so the lab score (94–97 after, 93–98 before) moves within its noise either way. The
 one round trip left is the price of composing in the browser. Product pages also wait for
 `product-detail.js → htm-dom.min.js` (0.8 KB), the htm rewrite's own request.
+
+- **Rule from this:** in EDS every static import of `scripts.js` (and of a block in the first
+  section) is a request in a row before the page shows. Code only some pages need goes behind
+  a dynamic `import()`, started together with the data it works on.
+- React analogy: `React.lazy` for the code plus "render as you fetch" (start the data request
+  when the route starts, not when the component mounts). Where it breaks: EDS has no bundler
+  to hoist or preload chunks, so the parallel start is written by hand.
 
 ### htm without Preact, and the full-screen view
 
@@ -971,6 +980,9 @@ it uses htm's templates without Preact's virtual DOM:
   thumbnail group finds the button's position.
 - **One more request on the LCP path:** `product-detail.js → htm-dom.min.js`, same origin,
   0.8 KB. Preact would be the same request at 9.1 KB.
+- React analogy: `h()` is `React.createElement` and htm is JSX without a compiler. Where it
+  breaks: `h()` returns real elements, there is no re-render or diffing. A change after the
+  first render is done by hand on a kept element, like writing through a `ref` in React.
 
 **Full-screen view:** the main image is a `<button>` (a clickable `<img>` has no keyboard
 access and no name) that opens a native `<dialog>` with `showModal()`.
@@ -1038,6 +1050,15 @@ Hydration, investigated for step 2 (Preact 11.3 source and a browser spike):
   and no required-field warning. On aem.page `/products/product?id=12`: thumbnail 3, then the
   image opens image 3 full screen with focus on Close; Esc closes it and focus returns to
   "Open image 3 of 3 full screen". No console errors.
+- [x] Layout fix: locally, a template page requests `template-layout.js` and the layout at
+  the same moment; a page without a template and the layout page itself load neither; the
+  slot draft still merges. In the editor, `/products/product` shows the note, the read-only
+  layout and its own section with `product-page-section`. On aem.page the chains in "Cost of
+  the layout, measured".
+- [ ] Layout fix, not exercised: a failing layout fetch or a failing import of
+  `template-layout.js` (the page should show its own content with a console warning), and the
+  editor's full re-render of `main` after an edit on a template page (only the import's
+  source changed in `editor-support.js`).
 - [ ] PageSpeed Insights on `/products/product?id=12`: the keyless API answered 429 (daily
   quota). Run it from the web page.
 
