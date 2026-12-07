@@ -91,6 +91,11 @@ only that the config has no `public` section ✅.
   every page must be previewed and published again, and the index and sitemap configs (stored
   with the content) must be recreated. The schema also has a `fixedContentBusId` flag (❓
   undocumented; presumably keeps the ID when the source changes).
+  ✅ **How the ID is made:** this site's `contentBusId` is the first 59 hex characters of
+  SHA-256 of `content.source.url`, nothing else (checked with
+  `python3 -c "import hashlib; print(hashlib.sha256(b'<url>').hexdigest()[:59])"`). So what
+  moves the content bus is a different source **URL**; adding an overlay or changing the
+  `suffix` should not (❓ until observed, section 9 phase 3).
 - **Overlay (`content.overlay`).** A second, `markup`-only source that preview asks **first**,
   falling back to `content.source` when the overlay has nothing. It's how JSON2HTML and the
   Content Fragment overlay put generated HTML into the content bus. 📄 It's tied to the content
@@ -470,9 +475,57 @@ Each its own change, each approved before it's written:
 - Index: exclude `/nav`, `/footer`, `/fragments/**` in `query.yaml` (then publish to Live, or
   the index won't change: it's built on Live publish).
 - Headers: `x-robots-tag: noindex` on `/fragments/**` (an open item of module 6).
-- Module 6 step 2: `content.overlay` → `https://json2html.adobeaem.workers.dev/mariodeda/eds-ue/main`.
-  ❓ It's a content config change: compare `contentBusId` before and after (section 3); if it
-  changes, bulk preview and publish again.
+- Module 6 step 2: the JSON2HTML overlay, below.
+
+#### The JSON2HTML overlay (module 6 step 2)
+
+Goal: `/products/{id}` pages generated at preview from `https://dummyjson.com/products/{id}`
+with the repo's Mustache template `json2html/product.html` (contract and block changes in the
+learning plan, module 6, "Step 2"). Staged so that nothing on the site changes until the
+worker's output has been checked:
+
+1. ✅ Template and block pushed (commit `2ad45ff`); the template is served at
+   `https://main--eds-ue--mariodeda.aem.page/json2html/product.html` (the worker fetches it from
+   there, so it is public, Mustache tags and all).
+2. **json2html config** (the worker's own store, not the site config). The worker accepts only
+   `Authorization: token <admin token>`, and that header can't come from the browser session
+   (the cookie isn't readable by scripts, and the worker is another origin), so this one call
+   is run by the site admin in a terminal:
+   ```bash
+   read -rs AEM_TOKEN   # paste the auth_token value from admin.hlx.page, then Enter
+   curl -sS -X POST https://json2html.adobeaem.workers.dev/config/mariodeda/eds-ue/main \
+     -H "Authorization: token $AEM_TOKEN" -H 'Content-Type: application/json' \
+     --data '[{"path":"/products/","endpoint":"https://dummyjson.com/products/{{id}}",
+               "regex":"/\\d+$/","template":"/json2html/product.html"}]'
+   unset AEM_TOKEN
+   ```
+   `path` is a prefix; `regex` picks the id from the end of the path; `{{id}}` goes into the
+   endpoint. `/products/product` (the `?id=` template page) is under the same prefix but has no
+   digits at the end, so the worker should answer 404 for it and preview falls back to AEM ❓.
+3. **Check the worker directly**, before the site uses it (public `GET`s):
+   `https://json2html.adobeaem.workers.dev/mariodeda/eds-ue/main/products/12` → the rendered
+   page; `…/products/product`, `…/products`, `…/` → 404.
+4. **Overlay in the site config** (from the signed-in browser tab), the source sent back
+   unchanged because a section `POST` replaces the section:
+   ```
+   POST /config/mariodeda/sites/eds-ue/content.json
+   { "source": { "type": "markup", "suffix": ".html",
+       "url": "https://author-p88352-e749866.adobeaemcloud.com/bin/franklin.delivery/mariodeda/eds-ue/main" },
+     "overlay": { "type": "markup", "url": "https://json2html.adobeaem.workers.dev/mariodeda/eds-ue/main" } }
+   ```
+   Check at once: `contentBusId` still `602ae288…`; `/`, `/products`, `/products/product` still
+   200 on aem.page and aem.live. Rollback: `restoreVersion` of the version before.
+5. **Preview `/products/12`** through the admin API (`POST /preview/mariodeda/eds-ue/main/products/12`):
+   `sourceLocation` should name the worker. Then on aem.page: the HTML has the title,
+   description and product rows without JavaScript; the pictures are media bus images; in the
+   browser the layout and labels wrap it and nothing is fetched from dummyjson.com.
+6. **Preview `/products/product` and `/`** the same way: `sourceLocation` must still be the AEM
+   source (the overlay's 404 fallback).
+
+Later, not part of this change: bulk preview of all 194 ids, list and browser links to
+`/products/{id}`, publish to Live (needs the owner's go-ahead), `noindex` on
+`/json2html/*` (a header).
+
 - Later modules: an API key for CI (module 10), site tokens if a gated preview is wanted
   (module 9), a second site on the same repo to try repoless.
 

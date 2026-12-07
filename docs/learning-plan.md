@@ -25,7 +25,7 @@ editor and the request timeline as the proof.
 | 3 | Styling and performance | ✅ Done (2 lessons deferred) | Tuned fallback fonts, section styles, hero images |
 | 4 | External API with loading states | ✅ Done | Product List block (DummyJSON) |
 | 5 | Pagination and URL state | ✅ Done | Product Browser block (Preact + Signals + htm), page-wide required-field check, Field Lab |
-| 6 | Detail pages | 🟡 Step 1 and template layout done, JSON2HTML next | Product Detail block (htm without Preact, full-screen view), list → detail links, page templates with an authored layout |
+| 6 | Detail pages | 🟡 Step 1, template layout and the configuration service done; JSON2HTML in progress | Product Detail block (htm without Preact, full-screen view), list → detail links, page templates with an authored layout |
 | 7 | Query index | ⬜ To do | |
 | 8 | Authentication (DummyJSON) | ⬜ To do | |
 | 9 | Gated /profile | ⬜ To do | |
@@ -1188,19 +1188,56 @@ Practical notes:
 - New components are appended at the end of the selected container. The content tree
   reorders by drag and drop only (no move up/down), so add in the order you need.
 
-### Next: step 2, JSON2HTML
+### Step 2: JSON2HTML (in progress)
 
 Needs the configuration service (the overlay is not supported with `fstab.yaml`). ✅ Done on
 2026-12-07: the site turned out to be in API mode since onboarding; the settings still in the
 repo moved to the site config and `fstab.yaml`, `xwalk.json`, `helix-query.yaml`,
 `helix-sitemap.yaml` and `tools/sidekick/config.json` are deleted, each verified (all in the
-[Configuration service reference](configuration-service.md)). Then an overlay content source pointing at
-`https://json2html.adobeaem.workers.dev/<org>/<site>/<branch>`, set with an admin
-token. Lookup goes to the overlay first and falls back to the AEM pages. The Mustache
-template, kept in the repo at `/json2html/product.html` (not `/templates/`, a name close to the
-authored templates), renders `<meta name="template" content="product-page">` and a Product
-Detail block with the product as semantic content (see "Hydration, investigated" above); the
-layout adds the labels and the back link.
+[Configuration service reference](configuration-service.md)).
+
+How it works: an **overlay** content source (`https://json2html.adobeaem.workers.dev/<org>/<site>/<branch>`)
+is asked first on every preview; for `/products/{id}` the worker fetches
+`dummyjson.com/products/{id}`, renders the Mustache template `json2html/product.html` (in the
+repo, not `/templates/`, a name close to the authored templates) and hands the HTML to preview,
+which ingests it as BYOM. Every other path gets a 404 from the worker and comes from AEM as
+before. The rollout, step by step with its checks, is in the configuration reference
+(section 9, "The JSON2HTML overlay").
+
+Built (commit `2ad45ff`):
+- **The page the template writes:** `<title>` and meta description from the product,
+  `<meta name="template" content="product-page">` (so the layout `/fragments/product-page` wraps
+  it in the browser), and one Product Detail block:
+  - first row, one cell: the pictures, the `h1` title, the description paragraph: what a
+    crawler reads without JavaScript;
+  - then two-cell rows `Brand`, `Category`, `Price`, `Rating`, `Availability`, `SKU`,
+    `Warranty`, `Shipping`, `Returns` with the values.
+- **The block reads it back** (`readProduct()`): the one-cell row with an `h1` is found by
+  element type, the data rows by name (`readBlockConfig()`, so `SKU` → `sku`), into the same
+  object the API returns; then the same `Product()` view renders it. No skeleton, no fetch, no
+  preconnect, and the head is left alone (the server wrote it). Data row names are kept out of
+  the labels, so they don't collide with the layout's label rows in the merged block.
+- Images: generated pages have media bus pictures (same origin), so the gallery asks for
+  renditions: 750 px for the main image, 160 px thumbnails, 2000 px in the full-screen view
+  (`rendition()`; DummyJSON URLs stay as they are).
+- Test page: `drafts/product-generated.html` (product 12 as the template would write it).
+  Verified locally ✅: state `loaded` from the page's rows, layout back link and labels
+  applied, 3 thumbnails and full screen, no request to the DummyJSON API, no canonical or
+  robots added; `/products/product?id=12` and `?id=99999` behave as before.
+
+Design choices:
+- **Data as named rows, not a list of "Label: value" lines.** The rows are generated, never
+  authored, so the content-modeling rule against key/value for displayed content (it's about
+  authors) bends here; what stays true to it is that the block finds fields by name, never by
+  position, and a crawler still reads "Price 2499.99", "SKU FUR-ANN-ANN-012". Parsing English
+  labels out of list items would tie the block to the template's wording.
+- **Labels stay authored** on the layout page; the template carries none, so a label change
+  needs no re-preview of the products.
+- **Why not hydration:** see "Hydration, investigated" above: BYOM strips what `hydrate()`
+  would need, so the server sends content and the block draws the UI.
+
+React analogy: static generation (`getStaticProps` per id) where the "build" is a preview, and
+the page component receives its props from the HTML instead of a JSON blob.
 
 ### Practice exercise: a second page template
 
