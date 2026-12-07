@@ -140,6 +140,19 @@ AEM also writes metadata nobody models: `modified-time`, `published-time` (and `
 | `tab` | — | nothing; it only groups fields into tabs in the properties panel ✅ |
 | `container` with `multi: true` | child nodes `entries/item0`, `item1`… (not an array) ✅ | multi-field rendering; **off by default** for xwalk, needs a config flag ✅. **This repo turns it on** in the site config's `public.xwalk` (`multi-field.enabled: true`, served at `/config.json`; formerly `xwalk.json` in the repo): `<ul><li>first</li><li>second</li></ul>`, an empty entry renders `<li></li>`, each `<li>` is editable on the canvas ✅ |
 
+**Restricting an `aem-content` picker** (tested 2026-12-07 on the product link fields):
+- The only option is `"validation": { "rootPath": "/content/…" }`. There is **no filter by
+  type** (pages only, folders only), unlike the classic Touch UI pathfield's `filter` or
+  `nodeTypes`. Only `aem-content-fragment` filters by type, via `allowedModels` and
+  `allowedModelTagIds` 📄.
+- `rootPath` scopes the **picker**: it opens at the root, the folder tree starts there and
+  there is no way above it ✅. Here the picker listed only pages; DAM was not reachable from it.
+- It does **not** validate typed values: `/content/dam/rootpath-test` typed into the field
+  saved to the node with no warning ✅. So treat it as navigation help, not a guard; the block
+  code must still cope with any value.
+- It is a literal path in the shared `component-models.json`, so a second site on the same
+  code (repoless) would get a picker rooted in the first site's tree.
+
 Other component types exist (`aem-content-fragment`, `aem-experience-fragment`; `aem-tag` is untested here because the instance has no tags). Check the Adobe field-types page in [Sources](#sources) before relying on how they render.
 
 ---

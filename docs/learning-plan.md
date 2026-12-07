@@ -1268,6 +1268,9 @@ Not done yet:
       The folder decides only where the links point. Which URLs get *generated* is the json2html
       worker's `path` (`/products/`): moving the folder means changing both, then previewing
       the new URLs.
+- [x] Both link fields get `rootPath: /content/aem-eds-test` ✅ (2026-12-07): the picker opens
+      in the site and can't leave it, but a typed path outside it still saves. Details in the
+      content modeling cheat sheet ("Restricting an `aem-content` picker").
 - [ ] Publish to Live (needs the owner's go-ahead; this repo previews only).
 - [ ] `x-robots-tag: noindex` on `/json2html/*`: the template is a public URL.
 - [ ] A product that changes at DummyJSON changes on the page only when previewed again.
