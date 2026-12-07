@@ -114,14 +114,14 @@ $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Env
 
 The site's real configuration is in the configuration service (API mode since it was
 created). `fstab.yaml`, `helix-query.yaml` and `helix-sitemap.yaml` below are overridden by it;
-`xwalk.json` and `tools/sidekick/config.json` still apply until their settings move to the config.
-All five are deleted as planned in
+`tools/sidekick/config.json` still applies until it is deleted. `xwalk.json` is gone: the
+multi-field setting is `public.xwalk` in the site config (`/config.json`). The others are
+deleted as planned in
 [Configuration service reference](configuration-service.md#9-finishing-the-move-on-this-site).
 
 | File | What it does |
 |---|---|
 | `fstab.yaml` | Content source: the AEM author's `/bin/franklin.delivery/mariodeda/eds-ue/main` endpoint, type `markup`. |
-| `xwalk.json` | Universal Editor (xwalk) settings for this site: `multi-field` is **enabled**. |
 | `head.html` | Injected into every page's `<head>`: CSP with the `aem` nonce, viewport, `aem.js`, `scripts.js`, `styles.css`. |
 | `models/_*.json` | Models for default content, sections and page metadata (`_page.json`, `_section.json`, …). |
 | `blocks/<name>/_<name>.json` | Each block's definition, model and filter for the Universal Editor. |

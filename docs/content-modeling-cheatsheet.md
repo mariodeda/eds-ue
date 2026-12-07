@@ -138,7 +138,7 @@ AEM also writes metadata nobody models: `modified-time`, `published-time` (and `
 | `checkbox-group` (`valueType: "string[]"`) | array | like a multiselect: `<ul><li>value</li>…</ul>` ✅ |
 | `radio-group` | one value | the value as plain text ✅ |
 | `tab` | — | nothing; it only groups fields into tabs in the properties panel ✅ |
-| `container` with `multi: true` | child nodes `entries/item0`, `item1`… (not an array) ✅ | multi-field rendering; **off by default** for xwalk, needs a config flag ✅. **This repo turns it on** in `xwalk.json` (`multi-field.enabled: true`): `<ul><li>first</li><li>second</li></ul>`, an empty entry renders `<li></li>`, each `<li>` is editable on the canvas ✅ |
+| `container` with `multi: true` | child nodes `entries/item0`, `item1`… (not an array) ✅ | multi-field rendering; **off by default** for xwalk, needs a config flag ✅. **This repo turns it on** in the site config's `public.xwalk` (`multi-field.enabled: true`, served at `/config.json`; formerly `xwalk.json` in the repo): `<ul><li>first</li><li>second</li></ul>`, an empty entry renders `<li></li>`, each `<li>` is editable on the canvas ✅ |
 
 Other component types exist (`aem-content-fragment`, `aem-experience-fragment`; `aem-tag` is untested here because the instance has no tags). Check the Adobe field-types page in [Sources](#sources) before relying on how they render.
 

@@ -176,7 +176,7 @@ browser, `wrapTextNodes()` then wraps bare text in `<p>`):
 | Field | Stored | Rendered |
 |---|---|---|
 | `select` (not `classes`) | the option's value | the **value**, as bare text: `dark-chocolate-value`, never the label |
-| `multiselect` (not `classes`), multi-field **on** (this repo's `xwalk.json`) | array of values | `<ul><li>red-value</li><li>blue-value</li></ul>`: values, as a list |
+| `multiselect` (not `classes`), multi-field **on** (`public.xwalk` in the site config) | array of values | `<ul><li>red-value</li><li>blue-value</li></ul>`: values, as a list |
 | `boolean` (not `classes_…`) | `true` / `false` / absent | the text `true` / `false`, or an empty cell when never set |
 | `number` | number | digits: `3`, `0` (zero is rendered, not dropped), `12` |
 | `date-time` (`valueType: "date"`) | JCR Date | ISO 8601 in UTC: `2026-12-06T00:00:00.000Z` |
@@ -545,7 +545,7 @@ rendering. Left:
 
 - ❓ `aem-tag`: needs tags on the instance (none exist here; tags are instance-wide).
 - ❓ `multiselect` with multi-field **off** (documented: comma-separated text). It's a
-  site-wide switch (`xwalk.json`), so testing it changes every block's markup: do it on a
+  site-wide switch (`public.xwalk` in the site config, formerly `xwalk.json`), so testing it changes every block's markup: do it on a
   separate site.
 - ❓ `displayFormat` / `valueFormat` on `date-time`.
 - ❓ Rich text with `data-richtext-prop` edited on the canvas (the `aue:content-update`
