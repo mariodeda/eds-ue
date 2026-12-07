@@ -1244,7 +1244,12 @@ image is the LCP. `/`, `/products` and `/products/product` still come from AEM. 
 kept its ID.
 
 Not done yet:
-- [ ] Preview the other 193 products (admin API bulk preview, or one call per id).
+- [x] Preview the other 193 products ✅ (2026-12-07): one `POST /preview/…/products/{id}` per
+      id from the signed-in admin tab, 3 at a time: 193 × 200 from the worker in 83 s, no 429s
+      or retries. All 194 `/products/{id}` answer 200 on aem.page. Spot checks: 16 (no brand:
+      "groceries" only), 1 (one image: no thumbnail row, full screen "1 of 1"), 194
+      (apostrophe in the title escaped correctly), no dummyjson.com requests, no errors.
+      DummyJSON products: 92 of 194 have no brand, 78 have one image.
 - [ ] Point the Product List and Product Browser cards at `/products/{id}` (today `?id=`):
       only once every id has a page.
 - [ ] Publish to Live (needs the owner's go-ahead; this repo previews only).

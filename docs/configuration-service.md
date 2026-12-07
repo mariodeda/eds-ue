@@ -548,7 +548,12 @@ worker's output has been checked:
    (`…/franklin.delivery/…/products/product.html`, `…/index.html`): the worker's 404 sends them
    back to AEM. `/products/product?id=7` on aem.page still fetches from the API, as before.
 
-Later, not part of this change: bulk preview of all 194 ids, list and browser links to
+7. ✅ **All products:** ids 1–194 previewed (193 calls in 83 s, all from the worker); every
+   `/products/{id}` answers 200 on aem.page. A plain loop of single previews with 3 in parallel
+   met no rate limit at this size; for thousands of pages the admin API's bulk preview job
+   (`POST /preview/{org}/{site}/{ref}/*` with a list of paths) is the tool.
+
+Later, not part of this change: list and browser links to
 `/products/{id}`, publish to Live (needs the owner's go-ahead), `noindex` on
 `/json2html/*` (a header).
 
