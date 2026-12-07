@@ -32,6 +32,10 @@ const TEMPLATES = {
       section: 'product-page-section',
     },
   },
+  // the all products page (/all-products, JSON2HTML: json2html/product-index.html)
+  'product-index': {
+    layout: '/fragments/product-index',
+  },
 };
 
 /**

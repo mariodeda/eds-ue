@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<!--
+  JSON2HTML template for the all products page, /all-products (learning plan, module 6 step 2).
+  The json2html worker renders it with Mustache from
+  https://dummyjson.com/products?limit=0&select=title&sortBy=title&order=asc
+  (every product's id and title, A to Z); the result is ingested like any BYOM page (preview).
+
+  Why it exists: the Product Browser draws its cards in the browser, so crawlers that don't run
+  JavaScript see no product links on /products. This page is one plain list of links to every
+  generated product page, in the HTML the server sends.
+
+  What is authored, and where:
+  - heading, intro and any other content around the list: /fragments/product-index, the layout
+    of the "product-index" template (meta "template", scripts/scripts.js TEMPLATES);
+  - page title and description: the site's Metadata sheet, row /all-products. So this template
+    writes no <title>.
+  The /products/ in the links is the product pages folder; it is also the Metadata sheet's
+  product-folder and the worker's path for product pages. Moving the pages changes all three.
+-->
+<html>
+<head>
+  <meta name="template" content="product-index">
+</head>
+<body>
+  <header></header>
+  <main>
+    <div>
+      <ul>
+        {{#products}}
+        <li><a href="/products/{{id}}">{{title}}</a></li>
+        {{/products}}
+      </ul>
+    </div>
+  </main>
+  <footer></footer>
+</body>
+</html>

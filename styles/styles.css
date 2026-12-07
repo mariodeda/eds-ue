@@ -390,3 +390,24 @@ main .section.dark {
 main .section.narrow > div {
   max-width: 760px;
 }
+
+/* the all products page (template product-index, json2html/product-index.html): its list of
+   links in columns; here, not in lazy styles, so the list doesn't reflow after it shows */
+body.product-index main ul {
+  padding: 0;
+  list-style: none;
+  line-height: 1.8;
+}
+
+@media (width >= 600px) {
+  body.product-index main ul {
+    columns: 2;
+    column-gap: 32px;
+  }
+}
+
+@media (width >= 900px) {
+  body.product-index main ul {
+    columns: 3;
+  }
+}
