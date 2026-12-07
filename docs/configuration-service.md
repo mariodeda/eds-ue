@@ -553,8 +553,14 @@ worker's output has been checked:
    met no rate limit at this size; for thousands of pages the admin API's bulk preview job
    (`POST /preview/{org}/{site}/{ref}/*` with a list of paths) is the tool.
 
-Later, not part of this change: list and browser links to
-`/products/{id}`, publish to Live (needs the owner's go-ahead), `noindex` on
+8. ✅ **Card links:** Product List and Product Browser link to `/products/{id}` through an
+   authored **Product pages folder** field (learning plan, module 6 step 2). The field and the
+   worker's `path` are two halves of one decision: the field says where cards point, the
+   overlay config says which paths the worker generates. Moving the products elsewhere means
+   editing the field, POSTing a new worker config with the new `path`, and previewing the new
+   URLs; the old ones keep answering until they are unpublished.
+
+Later, not part of this change: publish to Live (needs the owner's go-ahead), `noindex` on
 `/json2html/*` (a header).
 
 - Later modules: an API key for CI (module 10), site tokens if a gated preview is wanted

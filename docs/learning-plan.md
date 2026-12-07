@@ -25,7 +25,7 @@ editor and the request timeline as the proof.
 | 3 | Styling and performance | ✅ Done (2 lessons deferred) | Tuned fallback fonts, section styles, hero images |
 | 4 | External API with loading states | ✅ Done | Product List block (DummyJSON) |
 | 5 | Pagination and URL state | ✅ Done | Product Browser block (Preact + Signals + htm), page-wide required-field check, Field Lab |
-| 6 | Detail pages | 🟡 Step 1, template layout and the configuration service done; JSON2HTML overlay live on preview | Product Detail block (htm without Preact, full-screen view), list → detail links, page templates with an authored layout |
+| 6 | Detail pages | 🟡 Step 1, template layout and the configuration service done; JSON2HTML overlay live on preview, cards link to it | Product Detail block (htm without Preact, full-screen view), list → detail links, page templates with an authored layout |
 | 7 | Query index | ⬜ To do | |
 | 8 | Authentication (DummyJSON) | ⬜ To do | |
 | 9 | Gated /profile | ⬜ To do | |
@@ -874,7 +874,8 @@ except EDS generates on preview, not at build.
   (`aem-content`). When set, each product title links to it with `?id=`; the link is
   stretched over the whole card with `::after` (one link and one tab stop per card) and the
   focus ring is drawn on the card with `:has(:focus-visible)`. Same-origin links stay
-  relative, so they work on localhost, aem.page, aem.live and in the editor.
+  relative, so they work on localhost, aem.page, aem.live and in the editor. Step 2 adds a
+  **Product pages folder** setting that wins on the site (`/products/12`); see its checklist.
 - The back link ("← All products") is **default content**, not a block label: authors edit
   it like any link and can point it anywhere. Since the template layout (below) it lives on
   `/fragments/product-page` with the labels.
@@ -1250,8 +1251,23 @@ Not done yet:
       "groceries" only), 1 (one image: no thumbnail row, full screen "1 of 1"), 194
       (apostrophe in the title escaped correctly), no dummyjson.com requests, no errors.
       DummyJSON products: 92 of 194 have no brand, 78 have one image.
-- [ ] Point the Product List and Product Browser cards at `/products/{id}` (today `?id=`):
-      only once every id has a page.
+- [x] Point the Product List and Product Browser cards at `/products/{id}` ✅ (2026-12-07),
+      with the target authorable: a new **Product pages folder** field (`aem-content`,
+      `product-folder` row) next to **Detail page**. Both blocks share
+      `scripts/product-links.js`:
+      - on the site, a folder wins: `{folder}/{id}` (`/products/12`); without one, the detail
+        page with `?id=` as before; with neither, cards have no link;
+      - in the editor the detail page wins, because generated pages exist only on aem.page,
+        never on the author, so a canvas card must open the AEM template page;
+      - AEM writes the row as a link, `/content/aem-eds-test/products` → `/products` on
+        aem.page, so authors pick the folder with the picker and moving it later is an edit,
+        not code.
+      Verified: in UE the field shows in the Settings tab, the value lands on the author node,
+      canvas cards still link `…/products/product.html?id=1`; after Publish → **Preview**, the
+      cards on aem.page link `/products/1`… and the click opens the generated page, no errors.
+      The folder decides only where the links point. Which URLs get *generated* is the json2html
+      worker's `path` (`/products/`): moving the folder means changing both, then previewing
+      the new URLs.
 - [ ] Publish to Live (needs the owner's go-ahead; this repo previews only).
 - [ ] `x-robots-tag: noindex` on `/json2html/*`: the template is a public URL.
 - [ ] A product that changes at DummyJSON changes on the page only when previewed again.
