@@ -852,12 +852,14 @@ authorable. Options weighed:
 | Labels in the Mustache template | the repo | Not authorable; a label change means re-previewing every product |
 
 Built:
-- **`scripts/templates.js`**: one config per template value. `product-page` has
-  `layout: '/fragments/product-page'` and the editor filters (`template-filters.js` now reads
-  them from here).
-- **`scripts/template-layout.js`**, run in `loadEager()` before `decorateMain()`: on a page
-  whose template has a layout (and that isn't the layout itself), it fetches
-  `<layout>.plain.html` and puts it in front of the page's content.
+- **`TEMPLATES` in `scripts/scripts.js`**: one config per template value, read with
+  `getTemplate()`. `product-page` has `layout: '/fragments/product-page'` and the editor
+  filters (`template-filters.js` reads them from here). First a module of its own
+  (`scripts/templates.js`); moved into `scripts.js` after measuring (see below).
+- **`applyTemplateLayout()` in `scripts/scripts.js`**, run in `loadEager()` before
+  `decorateMain()`: on a page whose template has a layout (and that isn't the layout itself),
+  it requests `<layout>.plain.html` and imports **`scripts/template-layout.js`** at the same
+  time; that module puts the layout in front of the page's content. Other pages load neither.
   - **Slots:** a block on the page fills the layout's block of the same name. Its rows are
     appended, so with `readBlockConfig()` a page row wins over the layout row of the same name.
     That is where JSON2HTML's product rows will meet the authored labels.
@@ -932,11 +934,21 @@ same content: `/fragments/product-page?id=12` (the layout page itself, no layout
 - For scale: at an LCP of 2.45 s, each 150 ms costs ~0.7 points (LCP weighs 25%, mobile
   curve with p10 2.5 s and median 4 s).
 
-Open: the fix, not built yet. The template map moves into `scripts.js`, the layout fetch
-starts at the top of `loadEager()`, and `template-layout.js` is imported dynamically, only
-on template pages and in parallel with the fetch. Other pages go back to zero extra
-requests; product pages pay one round trip on an open connection, the price of composing
-in the browser.
+**The fix (built):** the template map and `applyTemplateLayout()` moved into `scripts.js`,
+and `template-layout.js` is imported dynamically, only on template pages, in the same moment
+the layout is requested. Measured on aem.page afterwards (Lighthouse request timelines):
+
+| | Before | After |
+|---|---|---|
+| Product page | `scripts.js → template-layout.js → templates.js → .plain.html → product-detail.js` | `scripts.js → (template-layout.js ∥ .plain.html) → product-detail.js` |
+| Waits after `scripts.js`, before the block's code | 3 round trips (70 ms, warm cache) | 1 round trip (18 ms, warm cache) |
+| Home page | `scripts.js → template-layout.js → templates.js` | `scripts.js` only (score 100) |
+
+Lighthouse's own graph confirms the blind spot: it puts `template-layout.js` and
+`product-detail.js` side by side under `scripts.js` and doesn't list the `.plain.html` at
+all, so the lab score (94–97 after, 93–98 before) moves within its noise either way. The
+one round trip left is the price of composing in the browser. Product pages also wait for
+`product-detail.js → htm-dom.min.js` (0.8 KB), the htm rewrite's own request.
 
 ### htm without Preact, and the full-screen view
 
