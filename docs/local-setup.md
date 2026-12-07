@@ -17,7 +17,7 @@ Companion docs: [learning plan](learning-plan.md) · [content modeling cheatshee
             │                                  (Universal Editor, JCR)
             │ push                                       │ Publish → Preview / Live
             ▼                                            ▼
-     AEM Code Sync (GitHub App)          /bin/franklin.delivery (fstab.yaml)
+     AEM Code Sync (GitHub App)          /bin/franklin.delivery (site config)
             │                                            │
             └──────────────►  Edge Delivery  ◄───────────┘
                      main--eds-ue--mariodeda.aem.page   (preview)
@@ -50,7 +50,8 @@ publishes.** A page on `aem.live` can run today's code on last week's content.
 Access needed:
 - **GitHub:** write access to `mariodeda/eds-ue`. The **AEM Code Sync** GitHub App must be
   installed on the repository, or pushes never reach `aem.page` / `aem.live`.
-- **AEM:** an author account on the AEM as a Cloud Service environment in `fstab.yaml`, with
+- **AEM:** an author account on the AEM as a Cloud Service environment in the site config's
+  `content.source` (see [Configuration service reference](configuration-service.md#8-this-site-today--2026-12-07)), with
   the Universal Editor (AEM release 2026.4 or newer).
 
 **Agent skills (optional):** Adobe's official skills for coding agents, installed user-wide:
@@ -113,15 +114,16 @@ $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Env
 ## 5. Configuration files
 
 The site's real configuration is in the configuration service (API mode since it was
-created). `fstab.yaml`, `helix-query.yaml` and `helix-sitemap.yaml` below are overridden by it;
-`xwalk.json` and `tools/sidekick/config.json` are gone: the multi-field setting is
+created). `helix-query.yaml` and `helix-sitemap.yaml` below are overridden by it.
+`fstab.yaml` is gone: the content source is the site config's `content.source` (the same AEM
+`/bin/franklin.delivery/mariodeda/eds-ue/main` endpoint, `markup`, suffix `.html`).
+`xwalk.json` and `tools/sidekick/config.json` are gone too: the multi-field setting is
 `public.xwalk` (served at `/config.json`) and the Sidekick's project name and "AEM Editor" link
 are the `sidekick` section, both in the site config. The others are deleted as planned in
 [Configuration service reference](configuration-service.md#9-finishing-the-move-on-this-site).
 
 | File | What it does |
 |---|---|
-| `fstab.yaml` | Content source: the AEM author's `/bin/franklin.delivery/mariodeda/eds-ue/main` endpoint, type `markup`. |
 | `head.html` | Injected into every page's `<head>`: CSP with the `aem` nonce, viewport, `aem.js`, `scripts.js`, `styles.css`. |
 | `models/_*.json` | Models for default content, sections and page metadata (`_page.json`, `_section.json`, …). |
 | `blocks/<name>/_<name>.json` | Each block's definition, model and filter for the Universal Editor. |
