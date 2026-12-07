@@ -114,7 +114,7 @@ only that the config has no `public` section ✅.
 | **Shared settings** across sites | ✗ copy files | `profiles` + `extends.profile` | **API only** |
 | Folder mapping (spreadsheet-driven URLs) | `fstab.yaml` `folders` | `folders` | Deprecated in both |
 | AEM → public path mapping | `paths.json` in the repo | `public.paths` (served at `/config.json`) | Both; the AEM cloud config says which one is read |
-| xwalk settings (multi-field) | `xwalk.json` | `public.xwalk` | Both ❓ (whether `xwalk.json` is still read in API mode: section 9 puts it in `public` to be safe) |
+| xwalk settings (multi-field) | `xwalk.json` | `public.xwalk` | Both. ✅ AEM reads `public.xwalk` from `/config.json`; `xwalk.json` is read too when the config has no `public` (this site until phase 1) |
 | **Public config for the browser** | ✗ | `public` → `GET /config.json` on every host | **API only.** No secrets: anyone can read it |
 | Query index | `helix-query.yaml` | `PUT …/content/query.yaml` | Same YAML, moved |
 | Sitemap | `helix-sitemap.yaml` | `PUT …/content/sitemap.yaml` | Same YAML, moved |
@@ -418,8 +418,15 @@ Phase 1 done ✅ (2026-12-07). Two notes from it:
 ### Phase 2: delete the repo files, each answering a question
 
 One commit per group, checked before the next:
-1. `xwalk.json` → ❓ does AEM now read `public.xwalk`? Field Lab multi-fields must still render
-   as lists after the author cache expires.
+1. ✅ `xwalk.json` (commit `cc35b91`, 2026-12-07). Code sync removed it from aem.page at
+   09:54:14 UTC (404). At 10:01:48, past the 5-minute author cache, AEM's own render of the home
+   page (`/content/aem-eds-test/index.html` on author, the HTML EDS ingests on publish) still
+   has the multiselect as `<ul><li>red-value</li><li>blue-value</li></ul>`: AEM takes the
+   multi-field switch from `public.xwalk` in `/config.json`. (The contrast test, turning
+   `public.xwalk` off to see the lists disappear, was not run.)
+   Found on the way: with **Preview** selected, the editor's Publish dialog lists **0 items**
+   for a page unchanged since its last preview, and the Publish button stays disabled; it only
+   sends what changed. With Live selected the same page counts as 1 item.
 2. `tools/sidekick/config.json` → the Sidekick config still shows the project and edit link (now
    from the config).
 3. `fstab.yaml` → ❓ confirms the config's `content.source` is what's used: edit, publish to
