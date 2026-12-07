@@ -369,7 +369,7 @@ anywhere. That's how this site's config was read.
 | `public` | none, so `/config.json` is 404 and AEM uses its default path mapping (`/content/aem-eds-test/` → `/`) |
 | `sidekick` | none in the config; the Sidekick config (`/sidekick/mariodeda/eds-ue/main/config.json`) shows the repo file's values (project "AEM XWalk Boilerplate", "AEM Editor" link) plus the default preview and live hosts |
 | Repo files | `fstab.yaml` (same source as the config), `xwalk.json` (`multi-field` on, and multi-fields do render as lists ✅, so something still reads it), `helix-query.yaml`, `helix-sitemap.yaml`, `tools/sidekick/config.json`. No `paths.json`, no `robots.txt` |
-| Known issues | `sitemap.xml` lists `https://undefined/…` (no production host); `/nav` and `/footer` are in the index and the sitemap, and `/fragments/*` would be once published to Live |
+| Known issues | `sitemap.xml` lists `https://undefined/…` (no production host); `/nav` and `/footer` are in the index and the sitemap, and `/fragments/*` would be once published to Live (all fixed 2026-12-07, section 9 steps 9–10) |
 
 What that changes: no content source change and no new content bus are needed, and access is
 already set up. What's left is moving the last settings out of the repo and deleting the files
@@ -583,8 +583,12 @@ worker's output has been checked:
    back; none is visible yet: index and sitemap change on the next publish to Live, and the
    header is masked by the hosts' own `noindex` (see "headers" above).
 
-Later, not part of this change: publish to Live (needs the owner's go-ahead), which rebuilds
-the index with the excludes and puts the 194 products in `sitemap.xml`.
+10. ✅ **Live** (2026-12-07, owner's go-ahead): the layout fragment, the Metadata sheet,
+    `/products` and the 194 products published. The index picked up every product within
+    seconds; rows indexed *before* the excludes (`/nav`, `/footer`) stay until removed with
+    `DELETE /index/{org}/{site}/{ref}/{path}` (re-indexing an excluded path with `POST` is a
+    no-op). Result: `query-index.json` and `sitemap.xml` list 196 URLs, all on
+    `main--eds-ue--mariodeda.aem.live`.
 
 - Later modules: an API key for CI (module 10), site tokens if a gated preview is wanted
   (module 9), a second site on the same repo to try repoless.

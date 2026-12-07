@@ -1299,8 +1299,24 @@ Not done yet:
       `/footer`, `/fragments/**`, `/json2html/**`, `/products/product`), `x-robots-tag:
       noindex` on `/json2html/**` and `/fragments/**`. Saved; takes effect with the Live
       publish (details: configuration reference, section 9 step 9).
-- [ ] Publish to Live (needs the owner's go-ahead; this repo previews only): the 194 product
-      pages, `/products`, the Metadata sheet; then check `query-index.json` and `sitemap.xml`.
+- [x] Publish to Live ✅ (2026-12-07, with the owner's go-ahead): `/fragments/product-page`,
+      `/metadata.json`, `/products`, then the 194 product pages, from the signed-in admin tab
+      (`POST /live/…/products/{id}`, 3 at a time: 193 × 200 in 139 s, no 429s).
+      - **The layout fragment is a dependency:** generated pages carry
+        `<meta name="template" content="product-page">` and load `/fragments/product-page`,
+        which was on Preview only. Publishing products without it would have left them
+        without labels and back link on Live. Check what a page loads before publishing it.
+      - `/products/product` (the `?id=` template) stays unpublished: on Live cards use the
+        folder, and the index excludes it anyway.
+      - Index: all 194 products indexed within seconds of the publish; `query-index.json` =
+        `/`, `/products` + 194 products (196 rows), `sitemap.xml` the same 196 URLs on
+        `https://main--eds-ue--mariodeda.aem.live`, no `undefined`.
+      - Excludes don't remove old rows: `/nav` and `/footer` (indexed in December) stayed.
+        `POST /index/…/nav` only answers "requested path does not match index
+        configuration"; **`DELETE /index/…/nav`** removes the row (202) without unpublishing
+        the page, and the sitemap follows.
+      Verified on aem.live: `/products/12` with layout, back link and self canonical;
+      `/products` cards link `/products/1`…; no console errors.
 - [ ] Server-rendered product links for crawlers that don't run JavaScript (an "all products"
       page from json2html), if wanted.
 - [ ] A product that changes at DummyJSON changes on the page only when previewed again.
