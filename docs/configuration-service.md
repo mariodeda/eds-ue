@@ -367,7 +367,7 @@ version before this work); every file deletion with `git revert`.
 
 Done on 2026-12-07, results in section 8.
 
-### Phase 1: put the repo-only settings in the config (additive)
+### Phase 1: put the repo-only settings in the config (additive) ✅
 
 ```
 POST https://admin.hlx.page/config/mariodeda/sites/eds-ue/public.json
@@ -386,16 +386,34 @@ content-type: application/json
 
 `public.paths` is deliberately left out: AEM keeps its default mapping, as today.
 
+Sent on 2026-12-07 at 09:45 UTC from the signed-in browser tab (`fetch` with the session
+cookie): both `200`, the response is the section as stored.
+
 Verify:
-1. `versions.json` shows two new versions; the site config has `public` and `sidekick`.
-2. `https://main--eds-ue--mariodeda.aem.page/config.json` returns the `public` section.
-3. The Sidekick config is unchanged (same project and edit link).
-4. ❓ A `config.json` without `paths` still means "default mapping": edit a text in the
-   editor, publish to **Preview**, see it on aem.page. If publishing breaks, add
-   `"paths": { "mappings": ["/content/aem-eds-test/:/"], "includes": ["/content/aem-eds-test/"] }`
-   to `public`, or restore version 6.
-5. Field Lab and the page's multi-fields still render as lists (wait out the 5-minute author
-   cache).
+1. ✅ `versions.json`: version 7 (`public`) and 8 (`sidekick`); the site config now has both
+   sections; `contentBusId` unchanged (`602ae288…`).
+2. ✅ `/config.json` answers 200 on aem.page **and** aem.live (it was 404), with the body wrapped
+   in a `public` key: `{ "public": { "xwalk": { "multi-field": { "enabled": true } } } }`.
+3. ✅ The Sidekick config is unchanged: project, edit label and pattern, plus the default
+   preview and live hosts and the content source it adds itself.
+4. ✅ A `config.json` without `paths` still means "default mapping": after waiting out the
+   author cache (09:52 UTC), the home page published from the editor to **Preview** reached
+   aem.page (`last-modified` 09:52:09 GMT), with no `public.paths`.
+5. ✅ Field Lab's multiselect still renders as `<ul><li>red-value</li>…` on aem.page.
+6. ✅ `/status/…` shows the preview made by a `…@techacct.adobe.com` identity: AEM's
+   technical account still has the rights it needs.
+
+Phase 1 done ✅ (2026-12-07). Two notes from it:
+- ❓ The technical account that published is **not** the one listed under
+  `access.admin.role.config_admin` (the IDs differ), yet publishing works. Either AEM publishes
+  with another account that gets its rights elsewhere (org level, which this Adobe ID can't
+  read), or the stored entry is stale. To find out: compare with the ID in AEM → Tools → Cloud
+  Services → Edge Delivery Services Configuration → Properties → Authentication.
+- ❓ Not caused by this change, found while checking it: the aem.page `query-index.json` row for
+  `/` says `lastModified` 2026-12-03 14:18 UTC, although the page was previewed on Dec 6 and
+  again today. The preview index looks stale since the site was set up. To investigate in
+  module 7 (query index): whether previews reindex for this site, and what `last-modified` the
+  AEM source sends.
 
 ### Phase 2: delete the repo files, each answering a question
 
