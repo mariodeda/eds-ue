@@ -26,7 +26,7 @@ editor and the request timeline as the proof.
 | 4 | External API with loading states | ✅ Done | Product List block (DummyJSON) |
 | 5 | Pagination and URL state | ✅ Done | Product Browser block (Preact + Signals + htm), page-wide required-field check, Field Lab |
 | 6 | Detail pages | ✅ Done (practice exercise optional) | Product Detail block (htm without Preact, full-screen view), page templates with an authored layout, 194 generated product pages and an all products page (JSON2HTML), on Live |
-| 7 | Query index | 🟡 Steps 1–3 done: page and product indexes, Index List block ([Query index reference](query-index.md)) | Index List block, `scripts/query-index.js` |
+| 7 | Query index | 🟡 Steps 1–4 done: page and product indexes, Index List block, related products, search ([Query index reference](query-index.md)) | Index List block, `scripts/query-index.js` |
 | 8 | Authentication (DummyJSON) | ⬜ To do | |
 | 9 | Gated /profile | ⬜ To do | |
 | 10 | Production hardening | ⬜ To do | |
@@ -1495,8 +1495,50 @@ Live**: pages only ever previewed are missing.
    - **On aem.page** (home previewed through the admin API): the folder link's href is
      `/products` (its text stays the `/content` path, unused); the 3 dearest products with
      images, no console errors.
-4. **Use it.** "Related products" on product pages (same category, from the product index,
-   no DummyJSON call), and a simple search over titles and descriptions.
+4. ✅ **Use it: related products and search** (2026-12-10, commit `82e8612`). Two optional
+   settings on the Index List block instead of new blocks: same cards, same index cache,
+   same states.
+
+   | Index List (added rows) |
+   |---|
+   | `match` · `category` (select "Related to this page": no, same category, same brand) |
+   | `search` · `true` (boolean "Search box") |
+
+   - **Match:** keeps the rows whose column equals the page's metadata of the same name
+     (`getMetadata('category')`, compared trimmed and case-insensitive). Generated product
+     pages carry `category` and `brand` in the head (step 2), so one list on the layout
+     `/fragments/product-page` gives every product page its related products: no per-page
+     authoring, no DummyJSON call. The page itself is left out as before.
+   - **A page without that metadata** (the layout page itself, the `/products/product?id=`
+     editor stand-in, whose data comes from the browser): the list has nothing to match and
+     doesn't fetch. On the site it is hidden together with the default content right above
+     it in its section (the "Related products" heading), CSS `:has()` on the wrapper; in the
+     editor the block is instrumented (`data-aue-resource`), so it stays visible with a note
+     saying why. Section height 0 on aem.page: no leftover gap.
+   - **Search:** a labelled `type=search` field in a `role=search` form above the cards.
+     Every word must appear in the title or description (substring, case-insensitive); with
+     no authored order, rows with every word in the title come first (as in the Block
+     Collection search block), otherwise the order applies. The number of items limits the
+     results; the count is shown ("6 of 23 products for “phone”") and announced. 200 ms
+     debounce; `?q=` kept with `replaceState`, so a search can be linked (every search list
+     on the page reads the same `q`). Enter doesn't reload.
+   - **Model:** both fields added to `_index-list.json`; Index List added to the
+     `product-page-section` filter so it can be placed on the layout. Booleans are stored as
+     the text `true` / `false` (checked by toggling: the row is written once the field
+     exists).
+   - **Tested locally** (`drafts/index-list-related.html`, `drafts/index-list-search.html`):
+     same category (3 of 16 smartphones), same brand with price order (all 14 Apple items,
+     counts checked against the index); search "phone" (23, title matches first),
+     "iphone case", a word only in a description ("volumizing", 1, singular wording),
+     nothing found, `?q=` on load, search off, unknown match ignored, the hidden related list
+     and heading with the paragraph after it still visible; 375 px without overflow.
+   - **In the editor** (`/fragments/product-page`): new section with a "Related products"
+     h2 (Title, type h2) and an Index List (Products, Same category, 3). The canvas showed
+     the note. Stored rows: `index products`, `match category`, `limit 3`, `search false`.
+     Published to **Preview** only.
+   - **On aem.page:** `/products/12` (furniture) shows 3 of the other 4 furniture items with
+     prices; `/products/160` (tablets, 3 in all) shows the other 2; `/products/product?id=12`
+     hides the heading and list; no console errors. Live still has the old layout.
 5. **Wrap-up:** docs, Live publish, PageSpeed on a listing page.
 
 ## Module 8: Authentication (DummyJSON)

@@ -38,7 +38,9 @@ the browser. React analogy: the JSON a static site generator writes at build tim
   description, without fetching each page.
 - **Filtering and facets:** by template, category, tags, date; all in the browser.
 - **Simple site search:** match the query against titles and descriptions in the index.
-- **Related content:** same category or tag as the current page.
+  This site: the Index List block's Search box ✅.
+- **Related content:** same category or tag as the current page. This site: Index List
+  "Related to this page", placed once on the product page layout ✅.
 - **Sitemap:** the sitemap is generated from an index ✅ (here `sitemap.yaml` reads
   `/query-index.json`); pages with `noindex` in a `robots` column are left out 📄.
 - **Feeds and integrations:** any consumer that reads JSON (an RSS generator, another site,
@@ -156,6 +158,13 @@ const { data, total, offset, limit } = await response.json();
   of aem.page from the author would fail: no CORS header. Page links the editor writes are
   `/content/<site>/….html`; map them to public paths before comparing with index rows
   (`toPublicPath()` in `scripts/query-index.js`), `index.html` included.
+- **Related lists match page metadata** ✅: the current page's value must be in its head
+  (`<meta name="category">`). Pages whose data arrives in the browser (the `?id=` product
+  page) have none, so there is nothing to match; this site hides such a list and its heading.
+- **Search is a client-side scan** ✅: the whole index is downloaded, then filtered by
+  substring. Fine for a few hundred rows (194 products here, 85 KB uncompressed); for thousands,
+  keep a separate, smaller search index (only `title`, `description`, `path`) or use a search
+  service.
 - `x-robots-tag: noindex, nofollow` on `*.aem.page` / `*.aem.live` applies to the JSON too
   ✅; it isn't a crawler page anyway.
 
