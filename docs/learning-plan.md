@@ -26,7 +26,7 @@ editor and the request timeline as the proof.
 | 4 | External API with loading states | ✅ Done | Product List block (DummyJSON) |
 | 5 | Pagination and URL state | ✅ Done | Product Browser block (Preact + Signals + htm), page-wide required-field check, Field Lab |
 | 6 | Detail pages | ✅ Done (practice exercise optional) | Product Detail block (htm without Preact, full-screen view), page templates with an authored layout, 194 generated product pages and an all products page (JSON2HTML), on Live |
-| 7 | Query index | 🟡 Steps 1–2 done: page index with title, description, image, template; product index with category, brand, price ([Query index reference](query-index.md)) | |
+| 7 | Query index | 🟡 Steps 1–3 done: page and product indexes, Index List block ([Query index reference](query-index.md)) | Index List block, `scripts/query-index.js` |
 | 8 | Authentication (DummyJSON) | ⬜ To do | |
 | 9 | Gated /profile | ⬜ To do | |
 | 10 | Production hardening | ⬜ To do | |
@@ -1278,7 +1278,9 @@ Not done yet:
       - on the site, a folder wins: `{folder}/{id}` (`/products/12`); without one, the detail
         page with `?id=` as before; with neither, cards have no link;
       - in the editor the detail page wins, because generated pages exist only on aem.page,
-        never on the author, so a canvas card must open the AEM template page;
+        never on the author, so a canvas card must open the AEM template page (module 7
+        found that the author host proxies `/products/12` to aem.page, so the link would
+        load, but as a read-only copy outside the editor's content);
       - AEM writes the row as a link, `/content/aem-eds-test/products` → `/products` on
         aem.page, so authors pick the folder with the picker and moving it later is an edit,
         not code.
@@ -1453,12 +1455,46 @@ Live**: pages only ever previewed are missing.
      sitemap still 197.
    - Cost to remember: a field added to generated pages means re-preview **and** re-publish
      of every page (about 4 minutes here), after the template change is pushed.
-3. **Index List block.** A listing block that reads an index: authorable index, path or
-   template filter, sort, max items; cards with image, title, description. A shared
-   `scripts/query-index.js` fetches with `limit`/`offset` and caches the promise per page.
-   Find out what happens in the Universal Editor, where the author host has no
-   `/query-index.json`. Learn: client-side filter and sort, pagination of the JSON, editor
-   behaviour.
+3. ✅ **Index List block** (2026-12-10, commits `2a14986`, `8865d2f`).
+   - **Editor first:** the author host proxies every path outside `/content` to aem.page
+     (Fastly, `max-age=60`): both indexes, generated pages, media and code answer 200 there.
+     aem.page sends no CORS header, so fetching it cross-origin from the author fails; the
+     same relative URL works everywhere instead (Universal Editor reference, section 1).
+   - **Content model** (content-modeling rules): a key-value settings block, because the
+     cards come from an index and nothing authored is displayed.
+
+     | Index List |
+     |---|
+     | `index` · `products` (select: Pages, Products) |
+     | `folder` · a page link, optional (only pages inside it) |
+     | `sort` · `price-desc` (select: index order, title, recently updated, price ↑ ↓) |
+     | `limit` · `3` (1–24, default 6) |
+
+     Every row optional; unknown values fall back to Pages, index order, 6. Always left out:
+     the current page and pages with `noindex`. Assumption: price orders only make sense on
+     the Products index (the field description says so; on Pages they keep the index order).
+   - **Code:** `scripts/query-index.js` (reads all rows in pages of 500 until `total`, one
+     shared promise per index URL, a failed load is forgotten so Try again refetches;
+     `toPublicPath()` maps an editor link `/content/<site>/x.html` to `/x`, and
+     `…/index.html` to `/`). `blocks/index-list/`: skeleton, loaded, empty and error states
+     as in Product List, not awaited in `decorate()`; images rebuilt from the `og:image`
+     path with `createOptimizedPicture()` (750 px, from the current host), the default share
+     image treated as none; price only for the Products index.
+   - **Tested locally** (`drafts/index-list.html`, `drafts/index-list-edge.html`): A–Z pages,
+     cheapest products; no settings; unknown values; the editor's folder form; limit 99 capped
+     at 24; unknown folder → empty state; price order on Pages keeps the order; error state
+     (index pointed at a missing URL for one load, reverted) with Try again refetching.
+     One request per index, CLS 0, 1 / 2 / 3 columns at 375 / 768 / 1024 px, no errors.
+   - **In the editor** (home page, Products section): in the Add menu; the properties panel
+     shows the 4 fields; defaults rendered 6 pages; Index → Products, Order → price high to
+     low, 3 items, folder typed as `/content/aem-eds-test/products`: the canvas re-rendered
+     each time. Stored rows: `index products`, `folder` a link to
+     `/content/aem-eds-test/products.html`, `sort price-desc`, `limit 3`.
+   - **Bug found in the editor:** the home page listed itself (`/content/aem-eds-test/index.html`
+     mapped to `/index`, the index row is `/`); fixed in `toPublicPath()`.
+   - **On aem.page** (home previewed through the admin API): the folder link's href is
+     `/products` (its text stays the `/content` path, unused); the 3 dearest products with
+     images, no console errors.
 4. **Use it.** "Related products" on product pages (same category, from the product index,
    no DummyJSON call), and a simple search over titles and descriptions.
 5. **Wrap-up:** docs, Live publish, PageSpeed on a listing page.

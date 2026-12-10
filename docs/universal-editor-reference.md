@@ -33,6 +33,14 @@ all this, module 5).
 - **Code is served under `<site>.resource`** ✅: `window.hlx.codeBasePath` is
   `/content/<site>.resource`, and blocks, scripts, styles and the component JSON load from
   there, from the branch the page is configured for 📄 (`?ref=<branch>` switches it).
+- **The author host proxies every path outside `/content` to aem.page** ✅ (2026-12-10,
+  module 7): `/query-index.json`, `/products/query-index.json`, `/products/12` (a
+  JSON2HTML page that has no AEM node), `/all-products`, media (`/products/media_….webp`)
+  and `/scripts/aem.js` all answer 200 from Fastly with aem.page's `cache-control:
+  max-age=60`. So a block can fetch an index or a public page by the same relative URL in the
+  editor and on the site, with no CORS (aem.page sends no `access-control-allow-origin`, so a
+  cross-origin fetch from the author fails). What comes back is the preview host's copy,
+  read-only; editable content is only under `/content/<site>/…`.
 - **The head carries the editor's configuration** ✅:
   `<script type="application/vnd.adobe.aue.model+json" src="/content/<site>.resource/component-models.json">`,
   the same for the component definitions and filters, and the

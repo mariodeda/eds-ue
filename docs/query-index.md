@@ -116,6 +116,8 @@ const { data, total, offset, limit } = await response.json();
 - **Filtering and sorting happen in the browser.** No server-side `where` or `order by`
   📄. So keep indexes focused: a smaller file is a faster first paint for a listing.
 - Fetch once per page and share the promise (two blocks on a page shouldn't fetch it twice).
+  This site: `scripts/query-index.js` (`queryIndex(url)` returns all rows, paging by 500;
+  used by `blocks/index-list/`).
 
 ## 6. Limits and gotchas
 
@@ -149,8 +151,11 @@ const { data, total, offset, limit } = await response.json();
   them; the cost was a re-preview and re-publish of all 194 pages.
 - **The index fills during the publish** ✅: 173 of 194 rows right after the last publish
   call, 194 twenty seconds later.
-- **In the Universal Editor** the page runs on the author host, which has no
-  `/query-index.json` 🧪. A listing block needs a plan for the editor (module 7, step 3).
+- **In the Universal Editor** the same URL works ✅: the author host proxies
+  `/query-index.json` (and every path outside `/content`) to aem.page. A cross-origin fetch
+  of aem.page from the author would fail: no CORS header. Page links the editor writes are
+  `/content/<site>/….html`; map them to public paths before comparing with index rows
+  (`toPublicPath()` in `scripts/query-index.js`), `index.html` included.
 - `x-robots-tag: noindex, nofollow` on `*.aem.page` / `*.aem.live` applies to the JSON too
   ✅; it isn't a crawler page anyway.
 
