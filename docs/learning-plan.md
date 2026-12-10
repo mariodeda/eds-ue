@@ -1588,6 +1588,8 @@ Carried forward:
 ## Module 8: Authentication (DummyJSON)
 
 **Goal:** client-side login against DummyJSON, token handling and a session-aware header.
+How authentication works on EDS, its constraints and the proposed build (diagrams):
+[Authentication reference](authentication.md).
 
 ## Module 9: Gated /profile
 

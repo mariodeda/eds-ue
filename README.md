@@ -10,6 +10,7 @@ through as a learning plan.
 - **Universal Editor reference** (verified editor behaviour, reusable on other EDS + UE projects): [docs/universal-editor-reference.md](docs/universal-editor-reference.md)
 - **Configuration service reference** (what it adds over `fstab.yaml`, Admin API, this site's migration plan): [docs/configuration-service.md](docs/configuration-service.md)
 - **Query index reference** (what an index is, what it allows, configuring and reading it, limits): [docs/query-index.md](docs/query-index.md)
+- **Authentication reference** (how sign-in works on EDS, what EDS rules out, token storage, gated pages, diagrams): [docs/authentication.md](docs/authentication.md)
 
 ## Environments
 - Preview: https://main--eds-ue--mariodeda.aem.page/
