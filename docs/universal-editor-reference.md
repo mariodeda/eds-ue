@@ -336,6 +336,12 @@ browser, `wrapTextNodes()` then wraps bare text in `<p>`):
 - **Publish dialog** ✅: *Publish* opens a dialog with **Live preselected**; pick
   **Preview** for aem.page. "Publish started successfully" confirms; aem.page had the
   change ~15 s later.
+- **A locked page can't be published** ✅ (2026-12-10): *Publish → Live* failed with
+  "Failed to publish content", details `/bin/replicate` 400 "The page … is locked and cannot
+  be replicated. The owner needs to unlock the page first." The lock button sits left of
+  *Publish* in the toolbar, which fills in late: a click aimed at *Publish* right after load
+  had locked the page (tooltip "Locked by you"). Unlock with the same button, publish again.
+  Whether a lock also blocks *Publish → Preview* is untested.
 - **Deleting** a component asks "The selected component will be permanently deleted" ✅.
   **Undo** (toolbar) brings it back ✅, but as a **new node**: it sends `aue:content-add`
   with the deleted component's properties as the template, and the author created it under

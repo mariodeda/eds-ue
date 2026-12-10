@@ -26,7 +26,7 @@ editor and the request timeline as the proof.
 | 4 | External API with loading states | ✅ Done | Product List block (DummyJSON) |
 | 5 | Pagination and URL state | ✅ Done | Product Browser block (Preact + Signals + htm), page-wide required-field check, Field Lab |
 | 6 | Detail pages | ✅ Done (practice exercise optional) | Product Detail block (htm without Preact, full-screen view), page templates with an authored layout, 194 generated product pages and an all products page (JSON2HTML), on Live |
-| 7 | Query index | 🟡 Steps 1–4 done: page and product indexes, Index List block, related products, search ([Query index reference](query-index.md)) | Index List block, `scripts/query-index.js` |
+| 7 | Query index | ✅ Done (home page Live publish left to the owner) ([Query index reference](query-index.md)) | Page and product indexes, Index List block (listing, related products, search), `scripts/query-index.js` |
 | 8 | Authentication (DummyJSON) | ⬜ To do | |
 | 9 | Gated /profile | ⬜ To do | |
 | 10 | Production hardening | ⬜ To do | |
@@ -1539,7 +1539,50 @@ Live**: pages only ever previewed are missing.
    - **On aem.page:** `/products/12` (furniture) shows 3 of the other 4 furniture items with
      prices; `/products/160` (tablets, 3 in all) shows the other 2; `/products/product?id=12`
      hides the heading and list; no console errors. Live still has the old layout.
-5. **Wrap-up:** docs, Live publish, PageSpeed on a listing page.
+5. ✅ **Wrap-up** (2026-12-10).
+   - **Live:** `/fragments/product-page` published to Live from the editor with the owner's
+     go-ahead (the diff against Live was only the Related products section). Every product
+     page on aem.live now shows related products (`/products/12`: 3 of the other 4
+     furniture items, images loaded). The first try failed: the page had been locked by a
+     stray click (Universal Editor reference, section 5). `/products/product` stays
+     unpublished (404 on Live), as decided in module 6.
+   - **Home page not published to Live:** Live still has the 7 December version (hero,
+     cards, columns). Preview has collected every test component since then (callout,
+     Product Browser, two Field Labs, accordion, a highlight section, the Index List), so
+     publishing it is a separate decision, left to the owner.
+   - **PageSpeed (mobile):** `/products/12` on aem.live 100 / 100 / 100, SEO 69 (the
+     `noindex` header on `*.aem.live`), LCP 1.5 s, CLS 0. Home on aem.page: Performance 100,
+     CLS 0; Accessibility first 95: the Product Browser's "Previous" text at page 1 failed
+     contrast (line colour), fixed with `--dark-color` (commit `fdc0bce`), then 99. The rest
+     is the callout test content (title set to h2, subtitle left at h4: heading order),
+     an authoring choice, left as is. The keyless PageSpeed API answered 429 (shared daily
+     quota); the pagespeed.web.dev page worked.
+
+### Module 7 wrap-up
+
+Done on 2026-12-10. What exists, and where it's written down:
+
+| Piece | Where |
+|---|---|
+| Index definitions: `pages` (`/query-index.json`) and `products` (`/products/query-index.json`) | `config/_query.yaml` (copy of the site config's `content/query.yaml`), steps 1 and 2, [Query index reference](query-index.md) section 7 |
+| Product metadata for the index (`category`, `brand`, `price` in the head) | `json2html/product.html`, step 2 |
+| Reading an index: all rows, one request per page, editor paths mapped | `scripts/query-index.js`, reference section 5 |
+| Index List block: listing, related to this page, search | `blocks/index-list/`, steps 3 and 4 |
+| Related products on every product page | `/fragments/product-page` (authored, on Live), step 4 |
+| What a query index is, allows, costs; gotchas | [Query index reference](query-index.md) |
+
+What to remember:
+- The index is built on **Live publish**, from the server HTML. Values you want to filter or
+  sort on belong in head `<meta>` tags, not block rows.
+- Filtering, sorting and search run in the browser over the whole JSON: keep indexes
+  focused, page with `limit` / `offset`, and expect up to 2 hours of browser cache on aem.live.
+- In the Universal Editor the same relative URL works: the author host proxies every path
+  outside `/content` to aem.page.
+
+Carried forward:
+- Owner decision: publish the home page to Live (it carries all test components).
+- Module 10: a production domain (SEO 69 from `noindex`); a separate search index if the
+  catalogue grows into thousands; real dates instead of `lastModified`.
 
 ## Module 8: Authentication (DummyJSON)
 

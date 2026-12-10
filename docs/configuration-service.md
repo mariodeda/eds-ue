@@ -695,7 +695,7 @@ the owner's admin token; reading isn't possible anonymously, so the file is the 
 |---|---|---|
 | `/products` | Product Browser (page size, Detail page `…/products/product`, all labels) + Text link "All products, A to Z" → `/all-products` | Universal Editor |
 | `/products/product` | Product Detail template page (`?id=`), Page template "Product Page" | Universal Editor |
-| `/fragments/product-page` | layout of every product page: back link "← All products" + Product Detail labels | Universal Editor |
+| `/fragments/product-page` | layout of every product page: back link "← All products" + Product Detail labels + "Related products" h2 and Index List (Products, same category, 3; module 7) | Universal Editor |
 | `/fragments/product-index` | layout of `/all-products`: "← Product browser" link, `All products` h1, intro | Universal Editor |
 | `/metadata` | Metadata sheet, columns `url`, `product-folder`, `title`, `description`; rows `/**` → `product-folder` `/products`; `/all-products` → title "All products", description "Every product in the catalog, A to Z, each linked to its own page." | Sites console (spreadsheet) |
 
@@ -703,16 +703,17 @@ the owner's admin token; reading isn't possible anonymously, so the file is the 
 
 | | Preview (aem.page) | Live (aem.live) |
 |---|---|---|
-| `/`, `/nav`, `/footer` | ✅ | ✅ (`/nav`, `/footer` removed from the index only) |
+| `/`, `/nav`, `/footer` | ✅ (`/` with every test component, Index List included) | ✅ (`/` still the 7 December version; `/nav`, `/footer` removed from the index only) |
 | `/products` | ✅ with the all-products link | ✅ with the all-products link |
 | `/products/product` | ✅ | ✗ (on purpose) |
 | `/products/1` … `/products/194` | ✅ (from the worker) | ✅ |
 | `/all-products` | ✅ (from the worker) | ✅ |
-| `/fragments/product-page` | ✅ | ✅ |
+| `/fragments/product-page` | ✅ | ✅ (with Related products, 2026-12-10) |
 | `/fragments/product-index` | ✅ | ✅ |
 | `/metadata.json` | ✅ with the `/all-products` row | ✅ with the `/all-products` row |
 
 Index and sitemap on Live: 197 URLs, `/`, `/products`, `/all-products` and the 194 products.
+Products index (`/products/query-index.json`): the 194 products (module 7).
 
 Generated pages don't change when DummyJSON does: re-preview (and re-publish) them, one
 `POST /preview/…/{path}` each, or the bulk job for many.
