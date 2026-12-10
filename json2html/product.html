@@ -13,12 +13,20 @@
     first cell: brand, category, price, rating, availability, sku, warranty, shipping, returns).
   Labels are not here: they are authored on /fragments/product-page, which the Product Page
   template (meta "template") puts around this page in the browser (scripts/template-layout.js).
+
+  Head metadata for the query index (config/_query.yaml, index "products", module 7 step 2):
+  category, brand (only when the product has one) and price. The index reads the server HTML
+  and can't pick block rows by name (a missing Brand row shifts the others), so the values it
+  needs are written here a second time.
 -->
 <html>
 <head>
   <title>{{title}}</title>
   <meta name="description" content="{{description}}">
   <meta name="template" content="product-page">
+  {{#category}}<meta name="category" content="{{.}}">{{/category}}
+  {{#brand}}<meta name="brand" content="{{.}}">{{/brand}}
+  <meta name="price" content="{{price}}">
 </head>
 <body>
   <header></header>
