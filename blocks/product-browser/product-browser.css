@@ -268,9 +268,13 @@
   outline-offset: 2px;
 }
 
-/* previous / next at the first or last page */
+/*
+ * previous / next at the first or last page: plain text, lighter than the links but readable
+ * (the line colour failed the 4.5:1 contrast check; the text isn't a disabled control, so
+ * Lighthouse doesn't exempt it)
+ */
 .product-browser .product-browser-pagination span {
-  color: var(--product-browser-line);
+  color: var(--dark-color);
 }
 
 .product-browser .product-browser-pagination .product-browser-gap {
