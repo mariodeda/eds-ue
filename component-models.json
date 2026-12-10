@@ -932,6 +932,28 @@
       },
       {
         "component": "select",
+        "name": "match",
+        "label": "Related to this page",
+        "description": "Optional: only items with the same category or brand as the page the list is on (the Products index has both). On a page without it the list is hidden; use it on the product page layout.",
+        "valueType": "string",
+        "value": "",
+        "options": [
+          {
+            "name": "No (all items)",
+            "value": ""
+          },
+          {
+            "name": "Same category",
+            "value": "category"
+          },
+          {
+            "name": "Same brand",
+            "value": "brand"
+          }
+        ]
+      },
+      {
+        "component": "select",
         "name": "sort",
         "label": "Order",
         "description": "Price orders apply to the Products index only.",
@@ -971,6 +993,14 @@
           "numberMin": 1,
           "numberMax": 24
         }
+      },
+      {
+        "component": "boolean",
+        "name": "search",
+        "label": "Search box",
+        "description": "Show a search box over the titles and descriptions. The number of items limits the results.",
+        "valueType": "boolean",
+        "value": false
       }
     ]
   },

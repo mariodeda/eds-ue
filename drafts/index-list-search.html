@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Index list: search and edge cases</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <!-- No category or brand metadata here: the related list at the bottom has nothing to
+       match, so it and the text right above it are hidden (shown in the editor). -->
+  <script src="/scripts/aem.js" type="module"></script>
+  <script src="/scripts/scripts.js" type="module"></script>
+  <link rel="stylesheet" href="/styles/styles.css"/>
+</head>
+<body>
+  <header></header>
+  <main>
+    <div>
+      <h1>Index list: search</h1>
+      <p>Try ?q=phone in the address bar, several words ("iphone case"), a word only in
+        descriptions, and a word nothing has.</p>
+    </div>
+    <div>
+      <h2>Search the products</h2>
+      <div class="index-list">
+        <div><div>index</div><div>products</div></div>
+        <div><div>search</div><div>true</div></div>
+      </div>
+    </div>
+    <div>
+      <h2>Search the pages, A to Z</h2>
+      <div class="index-list">
+        <div><div>search</div><div>true</div></div>
+        <div><div>sort</div><div>title</div></div>
+        <div><div>limit</div><div>3</div></div>
+      </div>
+    </div>
+    <div>
+      <h2>Search switched off</h2>
+      <div class="index-list">
+        <div><div>index</div><div>products</div></div>
+        <div><div>search</div><div>false</div></div>
+        <div><div>limit</div><div>3</div></div>
+      </div>
+    </div>
+    <div>
+      <h2>Unknown match</h2>
+      <p>An unknown match value is ignored: three products.</p>
+      <div class="index-list">
+        <div><div>index</div><div>products</div></div>
+        <div><div>match</div><div>colour</div></div>
+        <div><div>limit</div><div>3</div></div>
+      </div>
+    </div>
+    <div>
+      <h2>Related products (should be hidden)</h2>
+      <p>This heading, this text and the list below should not be visible.</p>
+      <div class="index-list">
+        <div><div>index</div><div>products</div></div>
+        <div><div>match</div><div>category</div></div>
+      </div>
+      <p>This paragraph after the list stays visible.</p>
+    </div>
+  </main>
+  <footer></footer>
+</body>
+</html>

@@ -108,16 +108,6 @@
   font-weight: 700;
 }
 
-/* visually hidden, still read by screen readers */
-.index-list:is([data-state="loading"], [data-state="loaded"]) .index-list-status {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /* placeholders: bars drawn as backgrounds inside the same fixed-height lines */
 .index-list .index-list-skeleton .index-list-image {
   background-color: var(--index-list-placeholder);
@@ -144,6 +134,64 @@
 .index-list .index-list-skeleton .index-list-price {
   background-position: 0 0.2lh, 0 0, 0 0;
   background-size: 25% 0.6lh, 0 0, 0 0;
+}
+
+/* the search box (search setting) */
+.index-list .index-list-search {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 480px;
+  margin-bottom: 8px;
+}
+
+.index-list .index-list-search-label {
+  font-size: var(--body-font-size-s);
+  font-weight: 600;
+}
+
+.index-list .index-list-search-input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--dark-color);
+  border-radius: 8px;
+  font: inherit;
+  color: inherit;
+  background-color: var(--background-color);
+}
+
+.index-list .index-list-search-input:focus-visible {
+  outline: 2px solid var(--link-color);
+  outline-offset: 2px;
+}
+
+/* with a search box the count is shown: one line, always there, so the cards don't move */
+.index-list:has(.index-list-search) .index-list-status {
+  height: 1lh;
+  margin-bottom: 16px;
+  font-size: var(--body-font-size-s);
+  overflow: hidden;
+}
+
+/* visually hidden, still read by screen readers; a list with a search box shows its count */
+.index-list:is([data-state="loading"], [data-state="loaded"]):not(:has(.index-list-search)) .index-list-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/*
+ * A related list (match) on a page without that metadata has nothing to show: on the site it
+ * is hidden with the default content right above it in its section (its heading). The editor
+ * instruments the block (data-aue-resource), so there it stays visible with its note.
+ */
+main .index-list-wrapper:has(> .index-list[data-state="unmatched"]:not([data-aue-resource])),
+main .default-content-wrapper:has(+ .index-list-wrapper > .index-list[data-state="unmatched"]:not([data-aue-resource])) {
+  display: none;
 }
 
 .index-list .index-list-retry {
