@@ -1,0 +1,180 @@
+/* Index List: cards from a query index, with loading, empty and error states (data-state) */
+
+.index-list {
+  /* derived from the text colour, so placeholders work on light and dark sections */
+  --index-list-placeholder: color-mix(in srgb, currentcolor 12%, transparent);
+
+  margin: 24px 0;
+}
+
+/* the status message: shown for the empty and error states, hidden (but announced) otherwise */
+.index-list .index-list-status {
+  margin: 0;
+  color: var(--dark-color);
+}
+
+.index-list .index-list-status:focus {
+  outline: none;
+}
+
+.index-list .index-list-items {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.index-list .index-list-item {
+  position: relative;
+  min-width: 0;
+}
+
+/* the title link covers the whole card (one link per card, one tab stop) */
+.index-list .index-list-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.index-list .index-list-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.index-list .index-list-link:hover {
+  text-decoration: underline;
+}
+
+.index-list .index-list-item:has(.index-list-link:focus-visible) {
+  outline: 2px solid var(--link-color);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+.index-list .index-list-link:focus-visible {
+  outline: none;
+}
+
+/* the box is sized before the image arrives, so the image can't shift the layout */
+.index-list .index-list-image {
+  aspect-ratio: 4 / 3;
+  border-radius: 8px;
+  overflow: hidden;
+  background-color: var(--light-color);
+}
+
+.index-list .index-list-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/*
+ * Every text line has a fixed height (lh = one line of the element's own line-height), so
+ * cards and placeholders are the same height and nothing moves on load: titles are cut at two
+ * lines, descriptions at three.
+ */
+.index-list :is(.index-list-title, .index-list-description, .index-list-price) {
+  margin: 0;
+  line-height: 1.35;
+  overflow: hidden;
+}
+
+.index-list .index-list-title {
+  height: 2lh;
+  margin-top: 12px;
+  font-family: var(--body-font-family);
+  font-size: var(--body-font-size-m);
+  font-weight: 600;
+}
+
+.index-list .index-list-description {
+  display: -webkit-box;
+  height: 3lh;
+  margin-top: 4px;
+  font-size: var(--body-font-size-s);
+  color: var(--dark-color);
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.index-list .index-list-price {
+  height: 1lh;
+  margin-top: 4px;
+  font-size: var(--body-font-size-s);
+  font-weight: 700;
+}
+
+/* visually hidden, still read by screen readers */
+.index-list:is([data-state="loading"], [data-state="loaded"]) .index-list-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* placeholders: bars drawn as backgrounds inside the same fixed-height lines */
+.index-list .index-list-skeleton .index-list-image {
+  background-color: var(--index-list-placeholder);
+}
+
+.index-list .index-list-skeleton :is(.index-list-title, .index-list-description, .index-list-price) {
+  background-image:
+    linear-gradient(var(--index-list-placeholder) 0 0),
+    linear-gradient(var(--index-list-placeholder) 0 0),
+    linear-gradient(var(--index-list-placeholder) 0 0);
+  background-repeat: no-repeat;
+}
+
+.index-list .index-list-skeleton .index-list-title {
+  background-position: 0 0.2lh, 0 1.2lh, 0 0;
+  background-size: 90% 0.6lh, 60% 0.6lh, 0 0;
+}
+
+.index-list .index-list-skeleton .index-list-description {
+  background-position: 0 0.2lh, 0 1.2lh, 0 2.2lh;
+  background-size: 100% 0.6lh, 95% 0.6lh, 70% 0.6lh;
+}
+
+.index-list .index-list-skeleton .index-list-price {
+  background-position: 0 0.2lh, 0 0, 0 0;
+  background-size: 25% 0.6lh, 0 0, 0 0;
+}
+
+.index-list .index-list-retry {
+  margin-top: 12px;
+}
+
+/* .button sets display, which would override the hidden attribute */
+.index-list .index-list-retry[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .index-list .index-list-skeleton {
+    animation: index-list-pulse 1.5s ease-in-out infinite;
+  }
+}
+
+@keyframes index-list-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (width >= 600px) {
+  .index-list .index-list-items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width >= 900px) {
+  .index-list .index-list-items {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

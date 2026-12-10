@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Index list edge cases</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <script src="/scripts/aem.js" type="module"></script>
+  <script src="/scripts/scripts.js" type="module"></script>
+  <link rel="stylesheet" href="/styles/styles.css"/>
+</head>
+<body>
+  <header></header>
+  <main>
+    <div>
+      <h1>Index list edge cases</h1>
+      <p>One case per section. The error state is tested by blocking the index URL in DevTools
+        (Network → Block request URL).</p>
+    </div>
+    <div>
+      <h2>No settings</h2>
+      <p>Pages index, index order, 6 items.</p>
+      <div class="index-list"></div>
+    </div>
+    <div>
+      <h2>Unknown values</h2>
+      <p>Index "news", sort "random", limit "lots": falls back to pages, index order, 6.</p>
+      <div class="index-list">
+        <div><div>index</div><div>news</div></div>
+        <div><div>sort</div><div>random</div></div>
+        <div><div>limit</div><div>lots</div></div>
+      </div>
+    </div>
+    <div>
+      <h2>Folder as the editor writes it, highest price first, limit capped</h2>
+      <p>Folder /content/aem-eds-test/products.html maps to /products; limit 99 is capped at 24.</p>
+      <div class="index-list">
+        <div><div>index</div><div>products</div></div>
+        <div><div>folder</div><div><a href="/content/aem-eds-test/products.html">/content/aem-eds-test/products.html</a></div></div>
+        <div><div>sort</div><div>price-desc</div></div>
+        <div><div>limit</div><div>99</div></div>
+      </div>
+    </div>
+    <div>
+      <h2>Folder with no pages: empty state</h2>
+      <div class="index-list">
+        <div><div>folder</div><div><a href="/no-such-folder">/no-such-folder</a></div></div>
+      </div>
+    </div>
+    <div>
+      <h2>Price order on the pages index</h2>
+      <p>No price column: every row ties, so the index order stays.</p>
+      <div class="index-list">
+        <div><div>sort</div><div>price-asc</div></div>
+        <div><div>limit</div><div>3</div></div>
+      </div>
+    </div>
+  </main>
+  <footer></footer>
+</body>
+</html>

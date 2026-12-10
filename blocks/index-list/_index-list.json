@@ -1,0 +1,100 @@
+{
+  "definitions": [
+    {
+      "title": "Index List",
+      "id": "index-list",
+      "plugins": {
+        "xwalk": {
+          "page": {
+            "resourceType": "core/franklin/components/block/v1/block",
+            "template": {
+              "name": "Index List",
+              "model": "index-list",
+              "key-value": true,
+              "index": "pages",
+              "limit": 6
+            }
+          }
+        }
+      }
+    }
+  ],
+  "models": [
+    {
+      "id": "index-list",
+      "fields": [
+        {
+          "component": "select",
+          "name": "index",
+          "label": "Index",
+          "description": "Which published pages to list. Pages only appear after they're published to Live.",
+          "valueType": "string",
+          "value": "pages",
+          "options": [
+            {
+              "name": "Pages (the whole site)",
+              "value": "pages"
+            },
+            {
+              "name": "Products (with price)",
+              "value": "products"
+            }
+          ]
+        },
+        {
+          "component": "aem-content",
+          "name": "folder",
+          "label": "Folder",
+          "description": "Optional: only pages inside this folder (the folder page itself is not listed).",
+          "valueType": "string",
+          "validation": {
+            "rootPath": "/content/aem-eds-test"
+          }
+        },
+        {
+          "component": "select",
+          "name": "sort",
+          "label": "Order",
+          "description": "Price orders apply to the Products index only.",
+          "valueType": "string",
+          "value": "",
+          "options": [
+            {
+              "name": "As in the index",
+              "value": ""
+            },
+            {
+              "name": "Title, A to Z",
+              "value": "title"
+            },
+            {
+              "name": "Recently updated",
+              "value": "newest"
+            },
+            {
+              "name": "Price, low to high",
+              "value": "price-asc"
+            },
+            {
+              "name": "Price, high to low",
+              "value": "price-desc"
+            }
+          ]
+        },
+        {
+          "component": "number",
+          "name": "limit",
+          "label": "Number of items",
+          "description": "1 to 24",
+          "valueType": "number",
+          "value": 6,
+          "validation": {
+            "numberMin": 1,
+            "numberMax": 24
+          }
+        }
+      ]
+    }
+  ],
+  "filters": []
+}
