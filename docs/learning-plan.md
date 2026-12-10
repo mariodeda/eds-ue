@@ -26,7 +26,7 @@ editor and the request timeline as the proof.
 | 4 | External API with loading states | ✅ Done | Product List block (DummyJSON) |
 | 5 | Pagination and URL state | ✅ Done | Product Browser block (Preact + Signals + htm), page-wide required-field check, Field Lab |
 | 6 | Detail pages | ✅ Done (practice exercise optional) | Product Detail block (htm without Preact, full-screen view), page templates with an authored layout, 194 generated product pages and an all products page (JSON2HTML), on Live |
-| 7 | Query index | ⬜ To do | |
+| 7 | Query index | 🟡 Started: recap and plan ([Query index reference](query-index.md)) | |
 | 8 | Authentication (DummyJSON) | ⬜ To do | |
 | 9 | Gated /profile | ⬜ To do | |
 | 10 | Production hardening | ⬜ To do | |
@@ -1410,10 +1410,35 @@ Carried forward:
 
 ## Module 7: Query index
 
-**Goal:** index authored pages (`content/query.yaml` in the configuration service; this site
-has no `helix-query.yaml` any more) and build listings from `query-index.json`. Start from the
-finding in the [Configuration service reference](configuration-service.md): the index is built on
-**publish to Live**, so pages only ever previewed are missing from it.
+**Goal:** index authored and generated pages (`content/query.yaml` in the configuration
+service; this site has no `helix-query.yaml` any more) and build listings from the index.
+What a query index is, what it allows, its limits: [Query index reference](query-index.md).
+
+Starting point ✅ (2026-12-10): one index, `pages` → `/query-index.json`, 197 rows (`/`,
+`/products`, `/all-products`, 194 products), columns `path`, `lastModified`, `robots` only.
+No title, description or image yet, so nothing to draw a card from. Built on **publish to
+Live**: pages only ever previewed are missing.
+
+### Steps
+
+1. **Richer page index.** Add `title` (`og:title`), `description`, `image` (`og:image`) and
+   `template` to `pages`: a config write (owner's approval and token), then reindex and
+   check rows with `GET /index/…/{path}`. Learn: properties, selectors on server HTML,
+   how reindexing works.
+2. **A product index.** A second index for `/products/*` (own `target`, e.g.
+   `/products/query-index.json`) with `category`, `brand`, `price`. Block rows can't be
+   selected by name (an optional row shifts the others), so the JSON2HTML template writes
+   them as head `<meta>` tags too; then re-preview and re-publish the 194 products. Learn:
+   several indexes, what belongs in the head, the cost of re-generating pages.
+3. **Index List block.** A listing block that reads an index: authorable index, path or
+   template filter, sort, max items; cards with image, title, description. A shared
+   `scripts/query-index.js` fetches with `limit`/`offset` and caches the promise per page.
+   Find out what happens in the Universal Editor, where the author host has no
+   `/query-index.json`. Learn: client-side filter and sort, pagination of the JSON, editor
+   behaviour.
+4. **Use it.** "Related products" on product pages (same category, from the product index,
+   no DummyJSON call), and a simple search over titles and descriptions.
+5. **Wrap-up:** docs, Live publish, PageSpeed on a listing page.
 
 ## Module 8: Authentication (DummyJSON)
 
