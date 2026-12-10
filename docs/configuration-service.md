@@ -681,7 +681,7 @@ read it signed in, versions and `restoreVersion` for history):
 | `public` | `{ "xwalk": { "multi-field": { "enabled": true } } }`, served at `/config.json` |
 | `sidekick` | `project: "AEM XWalk Boilerplate"`, `editUrlLabel: "AEM Editor"`, `editUrlPattern: "{{contentSourceUrl}}{{pathname}}?cmd=open"` |
 | `headers` | `x-robots-tag: noindex` on `/fragments/**` and `/json2html/**` |
-| `content/query.yaml` | index `pages`: include `/**`; exclude `/**.json`, `/nav`, `/footer`, `/fragments/**`, `/json2html/**`, `/products/product`; target `/query-index.json`; properties `lastModified`, `robots` |
+| `content/query.yaml` | index `pages`: include `/**`; exclude `/**.json`, `/nav`, `/footer`, `/fragments/**`, `/json2html/**`, `/products/product`; target `/query-index.json`; properties `lastModified`, `robots`, `title`, `description`, `image`, `template` (since 2026-12-10). Repo copy: `config/_query.yaml`; how to change it: [Query index reference](query-index.md), section 7 |
 | `content/sitemap.yaml` | `default`: origin `https://main--eds-ue--mariodeda.aem.live`, source `/query-index.json`, destination `/sitemap.xml`, `lastmod: YYYY-MM-DD` |
 | not set | `cdn` (no production host), `robots.txt`, `public.paths` (AEM's default mapping `/content/aem-eds-test/` → `/` applies), `metadata` (default `/metadata.json`) |
 

@@ -26,7 +26,7 @@ editor and the request timeline as the proof.
 | 4 | External API with loading states | ✅ Done | Product List block (DummyJSON) |
 | 5 | Pagination and URL state | ✅ Done | Product Browser block (Preact + Signals + htm), page-wide required-field check, Field Lab |
 | 6 | Detail pages | ✅ Done (practice exercise optional) | Product Detail block (htm without Preact, full-screen view), page templates with an authored layout, 194 generated product pages and an all products page (JSON2HTML), on Live |
-| 7 | Query index | 🟡 Started: recap and plan ([Query index reference](query-index.md)) | |
+| 7 | Query index | 🟡 Step 1 done: index has title, description, image, template ([Query index reference](query-index.md)) | |
 | 8 | Authentication (DummyJSON) | ⬜ To do | |
 | 9 | Gated /profile | ⬜ To do | |
 | 10 | Production hardening | ⬜ To do | |
@@ -1421,10 +1421,20 @@ Live**: pages only ever previewed are missing.
 
 ### Steps
 
-1. **Richer page index.** Add `title` (`og:title`), `description`, `image` (`og:image`) and
-   `template` to `pages`: a config write (owner's approval and token), then reindex and
-   check rows with `GET /index/…/{path}`. Learn: properties, selectors on server HTML,
-   how reindexing works.
+1. ✅ **Richer page index** (2026-12-10). `title` (`og:title`), `description`, `image`
+   (`og:image`) and `template` added to `pages`, sent by the owner from
+   `config/_query.yaml` (diff against the saved file first: only those lines differed; 204;
+   saved file checked from the admin tab). Reindex: `POST /index/…/{path}` for the 196 other
+   pages from the signed-in admin tab, 42 s, all 200; the JSON had the new columns about a
+   minute later. Result: 197 rows, every title set, 194 `product-page` and 1
+   `product-index` template, `/products` without description, `/products` and
+   `/all-products` with the default image. Findings (details in the
+   [reference](query-index.md), sections 4, 6 and 7):
+   - `lastModified` is now the same on every row: a page's `last-modified` is the later of
+     its publish and the Metadata sheet's, so it isn't a content date.
+   - `image` is the full aem.live URL with a 1200 px query: cards need the path.
+   - The first tries answered 401 (nothing saved); a re-copied token with whitespace
+     stripped worked. Check the token on `/profile` before sending anything.
 2. **A product index.** A second index for `/products/*` (own `target`, e.g.
    `/products/query-index.json`) with `category`, `brand`, `price`. Block rows can't be
    selected by name (an optional row shifts the others), so the JSON2HTML template writes

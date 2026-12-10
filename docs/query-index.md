@@ -21,8 +21,9 @@ which columns each row has (values pulled from the page's HTML). 📄
 - **Read from the server HTML, before any JavaScript** 📄. A selector sees what
   `curl https://…aem.live/page` returns: head `<meta>` tags and the undecorated block tables,
   not what `decorate()` draws.
-- One row is `path` plus your columns. Here today ✅: `path`, `lastModified` (seconds since
-  1970, from the `last-modified` header), `robots`; 197 rows.
+- One row is `path` plus your columns. Here ✅ (since 2026-12-10): `path`, `lastModified`
+  (seconds since 1970, from the `last-modified` header), `robots`, `title`, `description`,
+  `image`, `template`; 197 rows.
 - The same `/query-index.json` is served on aem.page and aem.live, both with the Live content
   📄.
 
@@ -53,7 +54,8 @@ the browser. React analogy: the JSON a static site generator writes at build tim
 ## 4. Configuring it
 
 On this site the definition is `content/query.yaml` in the configuration service (formerly
-`helix-query.yaml` in the repo) ✅. Current definition (configuration reference, section 11):
+`helix-query.yaml` in the repo) ✅. The current definition is kept in the repo as [`config/_query.yaml`](../config/_query.yaml)
+(not served: `_*` is in `.hlxignore`) and sent whole with the commands in section 7. Shape:
 
 ```yaml
 version: 1
@@ -66,7 +68,7 @@ indices:
       lastModified:
         select: none
         value: parseTimestamp(headers["last-modified"], "ddd, DD MMM YYYY hh:mm:ss GMT")
-      robots:
+      robots:           # and title, description, image, template, the same way:
         select: head > meta[name="robots"]
         value: attribute(el, "content")
 ```
@@ -83,9 +85,14 @@ indices:
   `robots`, `lastModified`. 📄 The Index Admin tool lists these.
 - **Several indexes** in one file, each with its own `include`, `exclude`, `target` and
   properties: one per language or content area, each a smaller file. 📄
-- **After changing properties, reindex:** the Index Admin tool has a Reindex button
-  (full reindex) 📄; re-publishing a page also re-indexes it ✅.
-- **Check one page's row:** `GET https://admin.hlx.page/index/{org}/{site}/{ref}/{path}` 📄.
+- **After changing properties, reindex:** saving the config changes no row ✅. The Index
+  Admin tool has a Reindex button (full reindex) 📄; here each page was re-indexed with
+  `POST https://admin.hlx.page/index/{org}/{site}/{ref}/{path}` ✅ (no re-publish needed;
+  the answer carries the new record). 196 pages, 3 at a time: 42 s, all 200.
+- **The JSON follows a little later** ✅: right after the reindex calls `query-index.json`
+  still had the old columns; a minute later every URL variant (`?limit=…`) had the new ones
+  (CDN `MISS`, so it was purged). Wait before concluding it failed.
+- **Check one page's row:** `GET https://admin.hlx.page/index/{org}/{site}/{ref}/{path}` ✅.
   Locally, `aem up --print-index` prints the row for each page you open, from a local
   `helix-query.yaml` 📄 🧪 (this site has none any more; a temporary local copy should work).
 
@@ -109,8 +116,21 @@ const { data, total, offset, limit } = await response.json();
 - **50,000 pages per index**, 6 MB per JSON response (compressed); beyond that, split by area
   📄.
 - **Browser cache:** on aem.live `query-index.json` has `cache-control: max-age=7200,
-  must-revalidate` ✅: a visitor's browser may show a list up to 2 hours old after a publish
-  (the CDN itself is purged on publish 📄).
+  must-revalidate` ✅ (aem.page: `max-age=60`): a visitor's browser may show a list up to
+  2 hours old after a publish (the CDN itself is purged ✅).
+- **`lastModified` includes the Metadata sheet** ✅: a page's `last-modified` header is the
+  later of its own publish and `/metadata.json`'s. After the reindex every row had the same
+  value, the sheet's last Live publish (2026-12-07 12:25 UTC). "Latest pages" sorted by it
+  reshuffle whenever the sheet is published; for real dates index an authored date
+  (`publication-date`).
+- **`image` is the full `og:image` URL** ✅
+  (`https://main--…aem.live/products/media_….webp?width=1200&format=pjpg&optimize=medium`):
+  tied to one host and one size. Pages without an image get `/default-meta-image.png` ✅
+  (`/products`, `/all-products`). A card should take the path and ask for its own size, or
+  the config can keep only the path with `match(attribute(el, "content"), "https://[^/]+(/[^?]+)")`
+  🧪.
+- **Empty values are `""`** ✅: `/products` has no description; `template` is `""` on pages
+  without one.
 - **Not in the index:** pages only previewed ✅; content drawn by JavaScript 📄 (a Product
   Browser's cards, for instance); pages excluded by the config ✅.
 - **noindex pages:** with BYOM sources, AEM Sites included, there's no server-side filter;
@@ -123,3 +143,28 @@ const { data, total, offset, limit } = await response.json();
   `/query-index.json` 🧪. A listing block needs a plan for the editor (module 7, step 3).
 - `x-robots-tag: noindex, nofollow` on `*.aem.page` / `*.aem.live` applies to the JSON too
   ✅; it isn't a crawler page anyway.
+
+## 7. Changing the definition (this site)
+
+`POST` replaces the whole file, so compare first. With the admin token on the clipboard
+(`auth_token` cookie of admin.hlx.page), from the repo root:
+
+```bash
+# token valid? (200)
+curl -sS -o /dev/null -w '%{http_code}\n' https://admin.hlx.page/profile -H "x-auth-token: $(pbpaste | tr -d '[:space:]')"
+# saved vs repo: only the intended lines may differ
+curl -sS https://admin.hlx.page/config/mariodeda/sites/eds-ue/content/query.yaml -H "x-auth-token: $(pbpaste | tr -d '[:space:]')" | diff - config/_query.yaml
+# send (204), then run the diff again: no output
+curl -sS -X POST https://admin.hlx.page/config/mariodeda/sites/eds-ue/content/query.yaml -H "x-auth-token: $(pbpaste | tr -d '[:space:]')" -H 'content-type: text/yaml' --data-binary @config/_query.yaml -w '%{http_code}\n'
+pbcopy < /dev/null
+```
+
+Lessons from the first run (2026-12-10):
+- **401 means the token, not the config:** three POSTs with the raw clipboard answered 401.
+  After re-copying the token and stripping whitespace (`tr -d '[:space:]'`), `/profile`
+  answered 200 and the rest worked. Which of the two fixed it isn't known; do both, and test
+  with `/profile` first.
+- A failed `GET` with `-sS` prints nothing, so the diff shows the whole file as new: check the
+  status before trusting an empty answer.
+- **`--data-binary`, not `--data`:** `--data` drops line breaks, which breaks YAML.
+- Then reindex (section 4) and wait a minute for the JSON.
