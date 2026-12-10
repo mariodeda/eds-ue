@@ -84,7 +84,12 @@ indices:
   `author`, `date` (`publication-date`), `category`, `tags` (`article:tag`, an array),
   `robots`, `lastModified`. 📄 The Index Admin tool lists these.
 - **Several indexes** in one file, each with its own `include`, `exclude`, `target` and
-  properties: one per language or content area, each a smaller file. 📄
+  properties: one per language or content area, each a smaller file. 📄 Here ✅: `pages`
+  (everything, `/query-index.json`) and `products` (`/products/**` minus `/products`,
+  `/products/product` and `.json`; `/products/query-index.json`; title, description, image,
+  category, brand, price). A page can be in both; each publish updates every index that
+  includes it. A target inside a folder the JSON2HTML overlay handles is fine: the overlay
+  only feeds preview, the index file is written by the indexer.
 - **After changing properties, reindex:** saving the config changes no row ✅. The Index
   Admin tool has a Reindex button (full reindex) 📄; here each page was re-indexed with
   `POST https://admin.hlx.page/index/{org}/{site}/{ref}/{path}` ✅ (no re-publish needed;
@@ -106,7 +111,8 @@ const { data, total, offset, limit } = await response.json();
 - **1000 rows by default** 📄: without `limit`, a larger index looks cut off. Page through
   with `limit` and `offset`; `total` says how many rows exist.
 - **Parse values yourself:** extracted values are text (`robots` is `""` when missing ✅);
-  `lastModified` here is a number ✅. Prices or dates read from the page need parsing.
+  `lastModified` here is a number ✅. `price` comes back as `"2499.99"` ✅: `Number()` it
+  before sorting or comparing. Entities are decoded (`Dolce & Gabbana`) ✅.
 - **Filtering and sorting happen in the browser.** No server-side `where` or `order by`
   📄. So keep indexes focused: a smaller file is a faster first paint for a listing.
 - Fetch once per page and share the promise (two blocks on a page shouldn't fetch it twice).
@@ -138,7 +144,11 @@ const { data, total, offset, limit } = await response.json();
 - **Data in block rows is hard to select by name:** selectors can't match text, and rows move
   when an optional one is missing ✅ (`/products/16` has no Brand row, so Category is the
   second row there). Put indexable values in head `<meta>` tags (page metadata, the Metadata
-  sheet, or the JSON2HTML template) and index those.
+  sheet, or the JSON2HTML template) and index those. Done for products ✅: the template writes
+  `category`, `brand` (only when there is one) and `price` as `<meta>`; BYOM preview keeps
+  them; the cost was a re-preview and re-publish of all 194 pages.
+- **The index fills during the publish** ✅: 173 of 194 rows right after the last publish
+  call, 194 twenty seconds later.
 - **In the Universal Editor** the page runs on the author host, which has no
   `/query-index.json` 🧪. A listing block needs a plan for the editor (module 7, step 3).
 - `x-robots-tag: noindex, nofollow` on `*.aem.page` / `*.aem.live` applies to the JSON too

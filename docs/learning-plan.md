@@ -26,7 +26,7 @@ editor and the request timeline as the proof.
 | 4 | External API with loading states | ✅ Done | Product List block (DummyJSON) |
 | 5 | Pagination and URL state | ✅ Done | Product Browser block (Preact + Signals + htm), page-wide required-field check, Field Lab |
 | 6 | Detail pages | ✅ Done (practice exercise optional) | Product Detail block (htm without Preact, full-screen view), page templates with an authored layout, 194 generated product pages and an all products page (JSON2HTML), on Live |
-| 7 | Query index | 🟡 Step 1 done: index has title, description, image, template ([Query index reference](query-index.md)) | |
+| 7 | Query index | 🟡 Steps 1–2 done: page index with title, description, image, template; product index with category, brand, price ([Query index reference](query-index.md)) | |
 | 8 | Authentication (DummyJSON) | ⬜ To do | |
 | 9 | Gated /profile | ⬜ To do | |
 | 10 | Production hardening | ⬜ To do | |
@@ -1435,11 +1435,24 @@ Live**: pages only ever previewed are missing.
    - `image` is the full aem.live URL with a 1200 px query: cards need the path.
    - The first tries answered 401 (nothing saved); a re-copied token with whitespace
      stripped worked. Check the token on `/profile` before sending anything.
-2. **A product index.** A second index for `/products/*` (own `target`, e.g.
-   `/products/query-index.json`) with `category`, `brand`, `price`. Block rows can't be
-   selected by name (an optional row shifts the others), so the JSON2HTML template writes
-   them as head `<meta>` tags too; then re-preview and re-publish the 194 products. Learn:
-   several indexes, what belongs in the head, the cost of re-generating pages.
+2. ✅ **A product index** (2026-12-10).
+   - **Template** (`json2html/product.html`, commit `2743b24`): `<meta name="category">`,
+     `<meta name="brand">` (inside `{{#brand}}`, so products without one get no tag) and
+     `<meta name="price">` in the head. Block rows can't be selected by name (an optional
+     row shifts the others), so the values are written a second time where the indexer can
+     find them. Checked through the worker before any preview (`/products/12`, `/16` without
+     brand, `/9` with the brand escaped as `Dolce &amp; Gabbana`), then on aem.page after previewing 12 and 9:
+     BYOM ingestion keeps the tags.
+   - **Re-generated:** the other 192 products previewed (77 s, all 200).
+   - **Config:** a second index `products` in `config/_query.yaml`, sent by the owner
+     (diff showed only the new block; 204; saved file checked: 60 lines, two targets).
+   - **Live** (owner's go-ahead): 194 × `POST /live/…/products/{id}`, 140 s, all 200.
+   - **Result:** `/products/query-index.json`, 194 rows, columns `title`, `description`,
+     `image`, `category`, `brand`, `price`; none empty except `brand` (92, as in DummyJSON);
+     24 categories, 63 brands; prices are strings (`"0.79"`…`"36999.99"`). `pages` and the
+     sitemap still 197.
+   - Cost to remember: a field added to generated pages means re-preview **and** re-publish
+     of every page (about 4 minutes here), after the template change is pushed.
 3. **Index List block.** A listing block that reads an index: authorable index, path or
    template filter, sort, max items; cards with image, title, description. A shared
    `scripts/query-index.js` fetches with `limit`/`offset` and caches the promise per page.
