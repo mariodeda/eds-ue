@@ -59,7 +59,8 @@ export default function queryIndex(url) {
 /**
  * The public path for a page link or URL: no host, no .html, no trailing slash, and without
  * the /content/<site> prefix that page links carry in the Universal Editor
- * (/content/aem-eds-test/products.html → /products). Index rows use public paths.
+ * (/content/aem-eds-test/products.html → /products, /content/aem-eds-test/index.html → /).
+ * Index rows use public paths.
  * @param {string} value a link href, URL or path
  * @returns {string} the path, '' when there is none
  */
@@ -67,7 +68,10 @@ export function toPublicPath(value) {
   if (!value) return '';
   try {
     let path = new URL(value, window.location.href).pathname;
-    path = path.replace(/^\/content\/[^/]+(?=\/|$)/, '').replace(/\.html$/, '').replace(/\/+$/, '');
+    path = path.replace(/^\/content\/[^/]+(?=\/|$)/, '').replace(/\.html$/, '')
+      // a folder's own page: /content/<site>/index.html in the editor is / on the site
+      .replace(/\/index$/, '')
+      .replace(/\/+$/, '');
     return path || '/';
   } catch {
     return '';
