@@ -703,7 +703,7 @@ the owner's admin token; reading isn't possible anonymously, so the file is the 
 
 | | Preview (aem.page) | Live (aem.live) |
 |---|---|---|
-| `/`, `/nav`, `/footer` | ✅ (`/` with every test component, Index List included) | ✅ (`/` still the 7 December version; `/nav`, `/footer` removed from the index only) |
+| `/`, `/nav`, `/footer` | ✅ (`/` with every test component, Index List included) | ✅ (`/` kept on the 7 December version on purpose; `/nav`, `/footer` removed from the index only) |
 | `/products` | ✅ with the all-products link | ✅ with the all-products link |
 | `/products/product` | ✅ | ✗ (on purpose) |
 | `/products/1` … `/products/194` | ✅ (from the worker) | ✅ |

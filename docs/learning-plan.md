@@ -26,7 +26,7 @@ editor and the request timeline as the proof.
 | 4 | External API with loading states | ✅ Done | Product List block (DummyJSON) |
 | 5 | Pagination and URL state | ✅ Done | Product Browser block (Preact + Signals + htm), page-wide required-field check, Field Lab |
 | 6 | Detail pages | ✅ Done (practice exercise optional) | Product Detail block (htm without Preact, full-screen view), page templates with an authored layout, 194 generated product pages and an all products page (JSON2HTML), on Live |
-| 7 | Query index | ✅ Done (home page Live publish left to the owner) ([Query index reference](query-index.md)) | Page and product indexes, Index List block (listing, related products, search), `scripts/query-index.js` |
+| 7 | Query index | ✅ Done ([Query index reference](query-index.md)) | Page and product indexes, Index List block (listing, related products, search), `scripts/query-index.js` |
 | 8 | Authentication (DummyJSON) | ⬜ To do | |
 | 9 | Gated /profile | ⬜ To do | |
 | 10 | Production hardening | ⬜ To do | |
@@ -1549,7 +1549,7 @@ Live**: pages only ever previewed are missing.
    - **Home page not published to Live:** Live still has the 7 December version (hero,
      cards, columns). Preview has collected every test component since then (callout,
      Product Browser, two Field Labs, accordion, a highlight section, the Index List), so
-     publishing it is a separate decision, left to the owner.
+     publishing it is a separate decision. The owner decided to keep Live as it is.
    - **PageSpeed (mobile):** `/products/12` on aem.live 100 / 100 / 100, SEO 69 (the
      `noindex` header on `*.aem.live`), LCP 1.5 s, CLS 0. Home on aem.page: Performance 100,
      CLS 0; Accessibility first 95: the Product Browser's "Previous" text at page 1 failed
@@ -1580,7 +1580,8 @@ What to remember:
   outside `/content` to aem.page.
 
 Carried forward:
-- Owner decision: publish the home page to Live (it carries all test components).
+- The home page stays on its 7 December version on Live (owner's decision, 2026-12-10):
+  Preview carries the test components, Live doesn't.
 - Module 10: a production domain (SEO 69 from `noindex`); a separate search index if the
   catalogue grows into thousands; real dates instead of `lastModified`.
 
