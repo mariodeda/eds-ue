@@ -1,7 +1,8 @@
 # Authentication on Edge Delivery Services
 
 How visitor sign-in works on an EDS site, what EDS rules out, and the design for modules 8
-(sign-in with DummyJSON) and 9 (a gated `/profile`). Written 2026-12-10, before any code.
+(sign-in with DummyJSON) and 9 (a gated `/profile`). Written 2026-12-10, before any code;
+section 8 records what module 8 built and verified (2026-12-12).
 
 Legend: ✅ checked on this site · 📄 from the documentation · 🧪 to verify in module 8 or 9.
 
@@ -46,7 +47,7 @@ flowchart LR
 | Authored content is public ✅ | Every page also answers as `.plain.html` and `.md`, and published pages are in `query-index.json` and the sitemap (module 7) | Never author private content, not even on a "gated" page. Keep `/profile` out of the index and mark it `noindex` |
 | Site authentication is all-or-nothing 📄 | `access.site` (or `.preview`, `.live`) in the site config: authentication only, no authorization, the whole site, no custom error page; browsers get in only through a Sidekick sign-in with an allowed email; the CDN must send a site token; with AEM authoring the token is also set in AEM's Edge Delivery Services configuration | An intranet tool, not customer login. It also stops PageSpeed checks on pull requests |
 | Cookies from DummyJSON are third-party ✅📄 | DummyJSON returns tokens in the body and also sets them as cookies on `dummyjson.com`. From `*.aem.live` those are third-party cookies: Safari and Firefox block them by default, and Chrome users can | Don't rely on cookies: send the token from the response body in an `Authorization: Bearer` header |
-| CORS ✅ | Checked 2026-12-10: a preflight from `https://main--eds-ue--mariodeda.aem.live` to `POST /auth/login` → 204, `access-control-allow-origin` echoes the origin, credentials allowed; `GET /auth/me` without a token → 401 "Access Token is required" | Direct `fetch` from the page works. The author host origin 🧪 |
+| CORS ✅ | Checked 2026-12-10: a preflight from `https://main--eds-ue--mariodeda.aem.live` to `POST /auth/login` → 204, `access-control-allow-origin` echoes the origin, credentials allowed; `GET /auth/me` without a token → 401 "Access Token is required" | Direct `fetch` from the page works. The author host origin too ✅ (2026-12-12: preflight 204, origin echoed) |
 | Performance first 📄 | LCP gates the score; the header loads in the lazy phase | Read the stored session synchronously (no network) for the first paint of the header; validate with `/auth/me` afterwards; reserve the account link's space so nothing shifts |
 | Code is cached ✅ | Browsers keep code up to 2 hours after a push (module 6) | A fix to the auth code reaches visitors late; keep the session format versioned |
 | Universal Editor ✅ | Pages render on the author host; authors aren't signed in to DummyJSON | Gated blocks show a placeholder in the editor instead of redirecting (`isInEditor()`) |
@@ -142,18 +143,77 @@ What "gated" can mean here:
 | Protects page HTML | No | Yes, per path | Yes, everything |
 | Extra infrastructure | None | CDN worker or serverless API | None (config only) |
 
-## 8. Proposed build for module 8
+## 8. The module 8 build (2026-12-12)
 
-1. `scripts/auth.js`: the session store. Read and write one `localStorage` key; `signIn()`,
-   `signOut()`, `getSession()` (sync), `authFetch()` (adds the bearer token, refreshes once
-   on 401, one refresh shared by all callers); a `session-changed` event; the `storage`
-   event for other tabs.
-2. A sign-in block on `/login`: an accessible form, errors announced, `?next=` honoured for
-   same-origin paths only, `noindex`, out of the query index.
-3. The header: "Sign in", or the user's name and "Sign out", drawn from the stored session
-   with no network on first paint, then confirmed with `/auth/me`.
-4. Tests: sign in, reload, two tabs, expired token (`expiresInMins: 1`), refresh failure,
-   sign out; in the editor; Lighthouse on a page with the header signed in.
+What the design above turned into. Commit `bdf03eb`; content on aem.page, not Live.
+
+### Files and content
+
+| Piece | Where | What it does |
+|---|---|---|
+| Session store | `scripts/auth.js` | One `localStorage` key, `eds-ue.session.v1`: `{ user, accessToken, refreshToken, expiresAt }`, the user cut to id, username, first and last name, image (no email). `getSession()` (sync), `signIn()`, `signOut()`, `authFetch()`, `verifySession()`, a `session-changed` event on `window`, the `storage` event for other tabs |
+| Sign In block | `blocks/sign-in/` | Key-value config block: optional `redirect` (aem-content) and 8 optional labels. Shows the form, or "You are signed in as {name}." and *Sign out* |
+| Account link | `blocks/header/header.js` | The nav link to the sign-in page shows the first name when signed in |
+| `/login` page | AEM author, `/content/aem-eds-test/login` | `Sign in` h1 (Title, h1) and the Sign In block, every field empty |
+| Nav link | `/nav`, tools section | Button component: link `/content/aem-eds-test/login`, text "Sign in", no type |
+| Metadata sheet | `/metadata` | New columns `sign-in-page` and `robots`: row `/**` → `sign-in-page` `/login`; new row `/login` → `robots` `noindex` |
+
+### Decisions
+
+- **Tokens:** 30-minute access tokens (`expiresInMins: 30`), treated as expired 30 s early.
+  Every request uses `credentials: 'omit'`, so DummyJSON's own cookies are never sent or
+  stored; an 8 s timeout.
+- **One refresh at a time:** expired or 401 → `POST /auth/refresh`, shared by every caller
+  waiting on it, then one retry. A refresh rejected with 401 or 403 signs out; a network
+  failure keeps the session (offline isn't signed out).
+- **Errors the form tells apart:** wrong details (400/401 from `/login`) and everything else
+  (network, timeout, 5xx). The password is cleared and focused after either.
+- **Where the sign-in page is:** a site-wide fact, so it lives in the Metadata sheet
+  (`sign-in-page`), like `product-folder`. The header finds the nav link whose path equals
+  it; authors write a plain "Sign in" link. No per-page setting, no hard-coded `/login`.
+- **Signed in, the link keeps its target.** It shows the first name (`aria-label`
+  "Signed in as {name}: account") and still opens `/login`, where *Sign out* is. A menu
+  can come with module 9's `/profile`.
+- **Redirect after sign-in:** `?next=` first, the block's `redirect` second, otherwise stay
+  and show the signed-in view. `?next=` is accepted only as a same-origin path (`/…`, not
+  `//…`, `/\…`, a scheme or another host) and never the sign-in page itself, so it can't be
+  turned into an open redirect or a loop.
+- **In the editor:** the block renders the form but never redirects; the header link stays
+  as authored because AEM renders the head and the Metadata sheet isn't applied there.
+
+### Verified
+
+| Check | Result |
+|---|---|
+| Wrong details, network failure (locally, `fetch` stubbed in the page) | The right message in a `role=alert` region, `aria-invalid` and `aria-describedby` on both inputs, password cleared and focused ✅ |
+| Sign in (stubbed) | Session stored as above, header shows the first name, focus moves to the signed-in message ✅ |
+| Empty submit | Native validation; no request sent ✅ |
+| `/auth/me` 401 → refresh → retry | One refresh, then `/me` with the new token, tokens replaced ✅ |
+| Three calls with an expired token | One refresh shared by all three ✅ |
+| Refresh rejected | Signed out; header and block redrawn ✅ |
+| Two tabs | Signing in or out in one redraws the header and every Sign In block in the other ✅ |
+| `?next=` | A local path wins over the block's `redirect`; `//example.com`, `https://…`, `javascript:…`, `/\example.com` and the page itself fall back to `redirect` ✅ |
+| Authored labels, dark section | Labels replace the defaults; the error colour switches on `.section.dark` ✅ |
+| Layout shift | 0 on a signed-out and a signed-in load (mobile, locally) ✅. A session rejected mid-visit redraws the block, by design |
+| Universal Editor | Sign In in the section's Add list; the canvas renders the form; a label typed in the panel shows at once, clearing it removes the property and the default comes back ✅ |
+| aem.page `/login` | `<meta name="robots" content="noindex">` and `sign-in-page` from the sheet; the nav link is the account link ✅ |
+| aem.page, real API | A stored session with a fake token: the header drew "Fake" from storage, `/auth/me` and the refresh were rejected, the header went back to "Sign in" and the key was removed ✅ |
+
+**Still to check, by the owner** (Claude doesn't type passwords that go to another host):
+a real sign-in with DummyJSON's demo user on aem.page `/login`, a reload, and a real expiry
+(set `TOKEN_MINUTES` to 1 locally, wait, then reload a page).
+
+### Gotchas
+
+- **An in-page link resolves to the current page.** The brand link is `href="#"`; on
+  `/login` itself it matched the sign-in path and became the account link. The header
+  ignores links starting with `#`.
+- **The page template's starter button stores `text`/`href`,** which the renderer ignores:
+  the nav's brand link renders "Button" (on author and aem.page alike) although the node
+  says `text: AEM`. Fields written by the editor are `link`/`linkText`.
+- **The Metadata sheet is two things in the JCR:** a `columns` string array on
+  `…/metadata/jcr:content` and one `row_<timestamp>` node per row. A new column needs both.
+  The sheet editor read the change back as written.
 
 ## Sources
 

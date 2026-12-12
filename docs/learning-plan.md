@@ -27,7 +27,7 @@ editor and the request timeline as the proof.
 | 5 | Pagination and URL state | ✅ Done | Product Browser block (Preact + Signals + htm), page-wide required-field check, Field Lab |
 | 6 | Detail pages | ✅ Done (practice exercise optional) | Product Detail block (htm without Preact, full-screen view), page templates with an authored layout, 194 generated product pages and an all products page (JSON2HTML), on Live |
 | 7 | Query index | ✅ Done ([Query index reference](query-index.md)) | Page and product indexes, Index List block (listing, related products, search), `scripts/query-index.js` |
-| 8 | Authentication (DummyJSON) | ⬜ To do | |
+| 8 | Authentication (DummyJSON) | 🟡 Built and verified; the owner's real sign-in test is open | `scripts/auth.js` (localStorage session, shared refresh, tab sync), Sign In block on `/login`, account link in the header ([Authentication reference](authentication.md)) |
 | 9 | Gated /profile | ⬜ To do | |
 | 10 | Production hardening | ⬜ To do | |
 
@@ -1590,6 +1590,34 @@ Carried forward:
 **Goal:** client-side login against DummyJSON, token handling and a session-aware header.
 How authentication works on EDS, its constraints and the proposed build (diagrams):
 [Authentication reference](authentication.md).
+
+Owner's decision (2026-12-10): tokens in `localStorage`, accepting the XSS trade-off for a
+demo API (reference, section 4).
+
+- [x] Session store `scripts/auth.js` ✅ (2026-12-12): one versioned key, `getSession()` sync
+      for first paint, one refresh shared by every caller, `credentials: 'omit'`, an 8 s
+      timeout, `session-changed` in this tab and `storage` across tabs.
+- [x] Sign In block ✅: key-value config (optional `redirect`, 8 optional labels), accessible
+      form (labels, `autocomplete`, errors in `role=alert` tied to the inputs), signed-in
+      view with *Sign out*, `?next=` same-origin only, no redirect in the editor.
+- [x] Account link in the header ✅: the Metadata sheet names the sign-in page
+      (`sign-in-page` `/login`); the nav link to it shows the first name when signed in.
+- [x] Authored: `/login` (h1 + Sign In), "Sign in" link in the nav's tools section, sheet
+      columns `sign-in-page` and `robots` (`/login` → `noindex`). Preview only.
+- [x] Verified locally (stubbed API), in the Universal Editor and on aem.page (real API,
+      rejected token → signed out). PageSpeed mobile on aem.page `/login`: 100 / 100 / 100,
+      SEO 61 (noindex on purpose), LCP 0.9 s, CLS 0. Details and gotchas:
+      [Authentication reference, section 8](authentication.md#8-the-module-8-build-2026-12-12).
+- [ ] **Owner:** sign in on aem.page `/login` with DummyJSON's demo user, reload, check the
+      name in the header; then a real expiry (`TOKEN_MINUTES = 1` locally).
+
+What a frontend lead takes from it:
+- **The page can't know who is asking; the API can.** Everything visible about a session is
+  redrawn by JavaScript from storage, so it must be cheap (sync read, no layout shift) and
+  must survive the API saying no (signed out, not broken).
+- **Site-wide facts belong in the Metadata sheet,** not in a block field or the code: the
+  sign-in page, like the product folder, is one row that authors can change.
+- **Redirect targets from the URL are untrusted input:** same-origin paths only.
 
 ## Module 9: Gated /profile
 

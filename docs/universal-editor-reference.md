@@ -342,6 +342,18 @@ browser, `wrapTextNodes()` then wraps bare text in `<p>`):
   *Publish* in the toolbar, which fills in late: a click aimed at *Publish* right after load
   had locked the page (tooltip "Locked by you"). Unlock with the same button, publish again.
   Whether a lock also blocks *Publish → Preview* is untested.
+- **A field commits on blur, but only to the selection it was typed for** ✅ (2026-12-12):
+  typing in *Text* and then clicking the breadcrumb changed the selection first and the
+  value was lost (nothing stored). Leave a field with **Tab**, then check the node.
+- **Clicking a small component in the canvas can select its section** ✅: a one-line link in
+  the nav's tools section selected the Section, so typing went to the wrong panel. Select
+  from the **content tree** when the target is small or nested.
+- **Manage Publication (Sites console) also defaults to Live** ✅: *Destination* starts on
+  *Publish*; choose **Preview**, and the wizard's title changes to "Manage Publication
+  (Preview)". It handles several items at once (a page, the nav and the Metadata sheet went
+  together) and warned "Unable to generate preview URLs, please follow the documentation on
+  how to configure Preview service": that's the AEM Preview tier, not aem.page, which had
+  all three a few seconds later.
 - **Deleting** a component asks "The selected component will be permanently deleted" ✅.
   **Undo** (toolbar) brings it back ✅, but as a **new node**: it sends `aue:content-add`
   with the deleted component's properties as the template, and the author created it under

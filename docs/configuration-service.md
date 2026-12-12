@@ -697,20 +697,23 @@ the owner's admin token; reading isn't possible anonymously, so the file is the 
 | `/products/product` | Product Detail template page (`?id=`), Page template "Product Page" | Universal Editor |
 | `/fragments/product-page` | layout of every product page: back link "← All products" + Product Detail labels + "Related products" h2 and Index List (Products, same category, 3; module 7) | Universal Editor |
 | `/fragments/product-index` | layout of `/all-products`: "← Product browser" link, `All products` h1, intro | Universal Editor |
-| `/metadata` | Metadata sheet, columns `url`, `product-folder`, `title`, `description`; rows `/**` → `product-folder` `/products`; `/all-products` → title "All products", description "Every product in the catalog, A to Z, each linked to its own page." | Sites console (spreadsheet) |
+| `/metadata` | Metadata sheet, columns `url`, `product-folder`, `title`, `description`, `sign-in-page`, `robots`; rows `/**` → `product-folder` `/products`, `sign-in-page` `/login` (module 8); `/all-products` → title "All products", description "Every product in the catalog, A to Z, each linked to its own page."; `/login` → `robots` `noindex` (module 8) | Sites console (spreadsheet) |
+| `/login` | `Sign in` h1 and the Sign In block, every field empty (module 8) | Universal Editor |
+| `/nav` | tools section: search icon, then a Button "Sign in" → `/content/aem-eds-test/login` (module 8) | Universal Editor |
 
 **Published state:**
 
 | | Preview (aem.page) | Live (aem.live) |
 |---|---|---|
-| `/`, `/nav`, `/footer` | ✅ (`/` with every test component, Index List included) | ✅ (`/` kept on the 7 December version on purpose; `/nav`, `/footer` removed from the index only) |
+| `/`, `/nav`, `/footer` | ✅ (`/` with every test component, Index List included; `/nav` with the Sign in link, 2026-12-12) | ✅ (`/` kept on the 7 December version on purpose; `/nav`, `/footer` removed from the index only) |
 | `/products` | ✅ with the all-products link | ✅ with the all-products link |
 | `/products/product` | ✅ | ✗ (on purpose) |
 | `/products/1` … `/products/194` | ✅ (from the worker) | ✅ |
 | `/all-products` | ✅ (from the worker) | ✅ |
 | `/fragments/product-page` | ✅ | ✅ (with Related products, 2026-12-10) |
 | `/fragments/product-index` | ✅ | ✅ |
-| `/metadata.json` | ✅ with the `/all-products` row | ✅ with the `/all-products` row |
+| `/metadata.json` | ✅ with the `/all-products` row, `sign-in-page` and the `/login` row (2026-12-12) | ✅ with the `/all-products` row only |
+| `/login` | ✅ (2026-12-12) | ✗ |
 
 Index and sitemap on Live: 197 URLs, `/`, `/products`, `/all-products` and the 194 products.
 Products index (`/products/query-index.json`): the 194 products (module 7).
