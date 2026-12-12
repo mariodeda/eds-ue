@@ -270,3 +270,25 @@ header nav .nav-sections ul > li > ul > li {
 header nav .nav-tools {
   grid-area: tools;
 }
+
+/* tools in one row: search, then the account link (module 8) */
+header nav .nav-tools .default-content-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+header nav .nav-tools .default-content-wrapper > p {
+  margin: 0;
+}
+
+header nav .nav-tools .nav-account {
+  display: inline-block;
+  max-width: 16ch;
+  overflow: hidden;
+  font-size: var(--body-font-size-s);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}

@@ -1,0 +1,75 @@
+/* Sign In: the form, or the signed-in view with a Sign out button */
+
+.sign-in {
+  /* the callout's error red (5.4:1 on white); lighter on dark sections */
+  --sign-in-error: #cf222e;
+
+  max-width: 400px;
+  margin: 24px 0;
+}
+
+.sign-in .sign-in-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+main .section.dark .sign-in {
+  --sign-in-error: #ff8182;
+}
+
+.sign-in .sign-in-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sign-in .sign-in-label {
+  font-size: var(--body-font-size-s);
+  font-weight: 600;
+}
+
+.sign-in .sign-in-input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--dark-color);
+  border-radius: 8px;
+  font: inherit;
+  color: inherit;
+  background-color: var(--background-color);
+}
+
+.sign-in .sign-in-input:focus-visible {
+  outline: 2px solid var(--link-color);
+  outline-offset: 2px;
+}
+
+.sign-in .sign-in-input[aria-invalid="true"] {
+  border-color: var(--sign-in-error);
+}
+
+.sign-in .sign-in-error {
+  margin: 0;
+  color: var(--sign-in-error);
+  font-size: var(--body-font-size-s);
+}
+
+.sign-in .sign-in-submit,
+.sign-in .sign-in-sign-out {
+  align-self: flex-start;
+  margin: 0;
+}
+
+.sign-in .sign-in-submit[aria-disabled="true"] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.sign-in .sign-in-message {
+  margin: 0 0 16px;
+}
+
+.sign-in .sign-in-message:focus {
+  outline: none;
+}

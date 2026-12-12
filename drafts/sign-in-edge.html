@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Sign in: edge cases</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <!-- module 8: the nav with a Sign in link, and the site-wide sign-in page (on the site both
+       come from /nav and the Metadata sheet) -->
+  <meta name="nav" content="/drafts/nav-auth"/>
+  <meta name="sign-in-page" content="/drafts/sign-in"/>
+  <meta name="robots" content="noindex"/>
+  <script src="/scripts/aem.js" type="module"></script>
+  <script src="/scripts/scripts.js" type="module"></script>
+  <link rel="stylesheet" href="/styles/styles.css"/>
+</head>
+<body>
+  <header></header>
+  <main>
+    <div>
+      <h1>Sign in: edge cases</h1>
+      <p>Authored labels, and a redirect to /drafts/index-list. Try ?next=/drafts/index-list-search
+        (wins over the redirect), ?next=//example.com, ?next=https://example.com and
+        ?next=javascript:alert(1) (all ignored: the redirect applies), and ?next=/drafts/sign-in-edge
+        (this page: ignored).</p>
+      <div class="sign-in">
+        <div><div>redirect</div><div><a href="/drafts/index-list">/drafts/index-list</a></div></div>
+        <div><div>username-label</div><div>Your username</div></div>
+        <div><div>submit-label</div><div>Log in</div></div>
+        <div><div>invalid-message</div><div>Those details don't match an account.</div></div>
+        <div><div>unknown-row</div><div>ignored</div></div>
+      </div>
+    </div>
+    <div>
+      <h2>On a dark section</h2>
+      <div class="sign-in"></div>
+      <div class="section-metadata"><div><div>style</div><div>dark</div></div></div>
+    </div>
+  </main>
+  <footer></footer>
+</body>
+</html>

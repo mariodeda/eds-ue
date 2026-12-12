@@ -1,5 +1,7 @@
 import { getMetadata } from '../../scripts/aem.js';
 import { loadFragment } from '../fragment/fragment.js';
+import { toPublicPath } from '../../scripts/query-index.js';
+import { getSession, verifySession, SESSION_EVENT } from '../../scripts/auth.js';
 
 // media query match that indicates mobile/tablet width
 const isDesktop = window.matchMedia('(min-width: 900px)');
@@ -109,6 +111,48 @@ function toggleMenu(nav, navSections, forceExpanded = null) {
 }
 
 /**
+ * The account link (learning plan, module 8): the nav link to the sign-in page, which is set
+ * site-wide in the Metadata sheet (column "sign-in-page", e.g. /login), so authors write a
+ * plain "Sign in" link in the nav. Signed in, the link shows the user's first name and still
+ * opens the sign-in page, which offers Sign out. Drawn from the stored session (no network,
+ * no layout shift), then confirmed with /auth/me once the page is idle.
+ * In the Universal Editor the Metadata sheet isn't applied, so the link stays as authored.
+ * @param {Element} nav The nav element
+ */
+function decorateAccount(nav) {
+  const signInPage = toPublicPath(getMetadata('sign-in-page'));
+  if (!signInPage) return;
+  // an in-page link (#…) resolves to the current page, which may be the sign-in page itself
+  const link = [...nav.querySelectorAll('a[href]:not([href^="#"])')]
+    .find((a) => toPublicPath(a.getAttribute('href')) === signInPage);
+  if (!link) return;
+  // a link alone in a paragraph is decorated as a button; here it's a plain nav link
+  link.classList.remove('button', 'primary', 'secondary');
+  link.closest('.button-container')?.classList.remove('button-container');
+  link.classList.add('nav-account');
+  const label = link.textContent;
+
+  const update = (session) => {
+    if (session) {
+      const name = session.user.firstName || session.user.username;
+      link.textContent = name;
+      link.setAttribute('aria-label', `Signed in as ${name}: account`);
+    } else {
+      link.textContent = label;
+      link.removeAttribute('aria-label');
+    }
+    link.classList.toggle('nav-account-signed-in', Boolean(session));
+  };
+  update(getSession());
+  window.addEventListener(SESSION_EVENT, (event) => update(event.detail));
+  if (getSession()) {
+    const check = () => verifySession();
+    if (window.requestIdleCallback) window.requestIdleCallback(check);
+    else setTimeout(check, 1000);
+  }
+}
+
+/**
  * loads and decorates the header, mainly the nav
  * @param {Element} block The header block element
  */
@@ -150,6 +194,8 @@ export default async function decorate(block) {
       });
     });
   }
+
+  decorateAccount(nav);
 
   // hamburger for mobile
   const hamburger = document.createElement('div');
