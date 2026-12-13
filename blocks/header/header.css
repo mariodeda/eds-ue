@@ -7,6 +7,7 @@ header .nav-wrapper {
 }
 
 header nav {
+  position: relative;
   box-sizing: border-box;
   display: grid;
   grid-template:
@@ -299,4 +300,68 @@ header nav .nav-tools .nav-account {
   text-overflow: ellipsis;
   white-space: nowrap;
   vertical-align: middle;
+}
+
+/* site search: the icon opens a box under the header bar (positioned against the nav) */
+header nav .nav-search-toggle {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+}
+
+header nav .nav-search {
+  position: absolute;
+  top: var(--nav-height);
+  left: 0;
+  right: 0;
+  display: flex;
+  gap: 8px;
+  box-sizing: border-box;
+  padding: 16px 24px;
+  background-color: var(--background-color);
+  box-shadow: 0 8px 16px rgb(0 0 0 / 10%);
+}
+
+header nav .nav-search[hidden] {
+  display: none;
+}
+
+header nav .nav-search label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+header nav .nav-search input {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--dark-color);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: var(--body-font-size-s);
+}
+
+header nav .nav-search button {
+  margin: 0;
+  padding: 8px 20px;
+  font-size: var(--body-font-size-s);
+}
+
+@media (width >= 900px) {
+  header nav .nav-search {
+    left: auto;
+    right: 32px;
+    width: 400px;
+    border-radius: 0 0 8px 8px;
+  }
 }

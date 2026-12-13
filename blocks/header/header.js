@@ -152,6 +152,89 @@ function decorateAccount(nav) {
   }
 }
 
+const SEARCH_LABELS = {
+  open: 'Search',
+  close: 'Close search',
+  field: 'Search products',
+  submit: 'Search',
+};
+
+/**
+ * Site search: the authored search icon opens a search box that sends the visitor to the
+ * search page with ?q=. The search page is set site-wide in the Metadata sheet (column
+ * "search-page", e.g. /products); any page whose block reads ?q= can be it (Product Browser,
+ * Index List with a search box). Without that metadata (in the Universal Editor, for one),
+ * the icon stays as authored.
+ * @param {Element} nav The nav element
+ * @param {Function} closeMenu Closes the mobile menu
+ */
+function decorateSearch(nav, closeMenu) {
+  const searchPage = toPublicPath(getMetadata('search-page'));
+  const icon = nav.querySelector('.nav-tools .icon-search');
+  if (!searchPage || !icon) return;
+
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'nav-search-toggle';
+  toggle.setAttribute('aria-controls', 'nav-search');
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.setAttribute('aria-label', SEARCH_LABELS.open);
+  icon.replaceWith(toggle);
+  toggle.append(icon);
+
+  const form = document.createElement('form');
+  form.id = 'nav-search';
+  form.className = 'nav-search';
+  form.setAttribute('role', 'search');
+  form.action = searchPage;
+  form.method = 'get';
+  form.hidden = true;
+  form.innerHTML = `<label for="nav-search-field">${SEARCH_LABELS.field}</label>
+    <input id="nav-search-field" type="search" name="q" maxlength="100" autocomplete="off"
+      enterkeyhint="search" placeholder="${SEARCH_LABELS.field}">
+    <button type="submit">${SEARCH_LABELS.submit}</button>`;
+  const field = form.querySelector('input');
+  // on the search page itself, show what is being searched for
+  if (toPublicPath(window.location.pathname) === searchPage) {
+    field.value = new URLSearchParams(window.location.search).get('q') || '';
+  }
+  nav.append(form);
+
+  const setOpen = (open, { returnFocus = false } = {}) => {
+    form.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? SEARCH_LABELS.close : SEARCH_LABELS.open);
+    if (open) {
+      field.focus();
+      field.select();
+    } else if (returnFocus) {
+      toggle.focus();
+    }
+  };
+
+  toggle.addEventListener('click', () => {
+    const open = form.hidden;
+    if (open) closeMenu();
+    setOpen(open);
+  });
+  form.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    // only the search box closes, not the menu behind it
+    event.stopPropagation();
+    setOpen(false, { returnFocus: true });
+  });
+  form.addEventListener('focusout', (event) => {
+    if (!form.contains(event.relatedTarget) && event.relatedTarget !== toggle) setOpen(false);
+  });
+  form.addEventListener('submit', (event) => {
+    field.value = field.value.trim();
+    if (!field.value) {
+      event.preventDefault();
+      field.focus();
+    }
+  });
+}
+
 /**
  * loads and decorates the header, mainly the nav
  * @param {Element} block The header block element
@@ -215,6 +298,12 @@ export default async function decorate(block) {
   // prevent mobile nav behavior on window resize
   toggleMenu(nav, navSections, isDesktop.matches);
   isDesktop.addEventListener('change', () => toggleMenu(nav, navSections, isDesktop.matches));
+
+  decorateSearch(nav, () => {
+    if (!isDesktop.matches && nav.getAttribute('aria-expanded') === 'true') {
+      toggleMenu(nav, navSections, false);
+    }
+  });
 
   const navWrapper = document.createElement('div');
   navWrapper.className = 'nav-wrapper';
