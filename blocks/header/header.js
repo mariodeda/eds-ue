@@ -198,7 +198,8 @@ function decorateSearch(nav, closeMenu) {
   if (toPublicPath(window.location.pathname) === searchPage) {
     field.value = new URLSearchParams(window.location.search).get('q') || '';
   }
-  nav.append(form);
+  // right after the icon, so the tab order is icon → field → button; laid out against the nav
+  (toggle.closest('p') || toggle).after(form);
 
   const setOpen = (open, { returnFocus = false } = {}) => {
     form.hidden = !open;

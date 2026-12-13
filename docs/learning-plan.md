@@ -1625,7 +1625,21 @@ demo API (reference, section 4).
       - The list's links were written to its `text` property directly; adding links to a
         rich-text list item by item in the editor is slow. `/all-products` is a generated
         page with no AEM node, so it's a plain path, not a page picked in AEM.
-      - Still a placeholder: the search icon in the tools section links nowhere.
+- [x] **Site search from the header** ✅ (2026-12-13): the nav's search icon opens a search
+      box under the header bar (a `role="search"` GET form, labelled field, *Search* button)
+      that goes to the search page with `?q=`. Where that is: the Metadata sheet's new
+      `search-page` column (`/**` → `/products`), the same pattern as `sign-in-page`. The
+      contract: the search page reads `?q=`, as Product Browser and Index List (search box)
+      already do, so either can be it.
+      - On the search page the field shows the current query; an empty or blank query isn't
+        sent; Escape closes and returns focus to the icon; focus leaving closes it; on
+        mobile opening search closes the menu.
+      - The form sits right after the icon in the DOM (tab order icon → field → button →
+        Sign in) but is positioned against the nav, so it spans the width under the bar on
+        mobile and drops down on the right (400 px) from 900 px.
+      - Labels are in the code (`SEARCH_LABELS`); a placeholders sheet can take them over.
+      - Verified locally and on aem.page: from `/products/12`, "rolex" → `/products?q=rolex`,
+        6 of 6 products, header field filled in; mobile 375 px without overflow.
 
 What a frontend lead takes from it:
 - **The page can't know who is asking; the API can.** Everything visible about a session is
