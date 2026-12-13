@@ -1640,6 +1640,8 @@ demo API (reference, section 4).
       - Labels are in the code (`SEARCH_LABELS`); a placeholders sheet can take them over.
       - Verified locally and on aem.page: from `/products/12`, "rolex" → `/products?q=rolex`,
         6 of 6 products, header field filled in; mobile 375 px without overflow.
+        PageSpeed mobile on aem.page `/products`: 100 / 100 / 100, LCP 1.8 s, CLS 0 (SEO 61:
+        aem.page is always noindex).
 
 What a frontend lead takes from it:
 - **The page can't know who is asking; the API can.** Everything visible about a session is
