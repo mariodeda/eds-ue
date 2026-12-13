@@ -193,6 +193,12 @@ export default async function decorate(block) {
         }
       });
     });
+    // the link to the page being viewed: announced as the current page and styled. Compared as
+    // public paths, so it also matches in the editor (/content/<site>/products.html → /products)
+    const here = toPublicPath(window.location.pathname);
+    navSections.querySelectorAll('a[href]:not([href^="#"])').forEach((link) => {
+      if (toPublicPath(link.getAttribute('href')) === here) link.setAttribute('aria-current', 'page');
+    });
   }
 
   decorateAccount(nav);

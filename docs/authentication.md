@@ -155,7 +155,7 @@ What the design above turned into. Commit `bdf03eb`; content on aem.page, not Li
 | Sign In block | `blocks/sign-in/` | Key-value config block: optional `redirect` (aem-content) and 8 optional labels. Shows the form, or "You are signed in as {name}." and *Sign out* |
 | Account link | `blocks/header/header.js` | The nav link to the sign-in page shows the first name when signed in |
 | `/login` page | AEM author, `/content/aem-eds-test/login` | `Sign in` h1 (Title, h1) and the Sign In block, every field empty |
-| Nav link | `/nav`, tools section | Button component: link `/content/aem-eds-test/login`, text "Sign in", no type |
+| Nav link | `/nav`, tools section | Button component: link `/content/aem-eds-test/login`, text "Sign in", no type. The rest of the nav got real page links on 2026-12-13 (learning plan, module 8) |
 | Metadata sheet | `/metadata` | New columns `sign-in-page` and `robots`: row `/**` → `sign-in-page` `/login`; new row `/login` → `robots` `noindex` |
 
 ### Decisions
@@ -199,9 +199,10 @@ What the design above turned into. Commit `bdf03eb`; content on aem.page, not Li
 | aem.page `/login` | `<meta name="robots" content="noindex">` and `sign-in-page` from the sheet; the nav link is the account link ✅ |
 | aem.page, real API | A stored session with a fake token: the header drew "Fake" from storage, `/auth/me` and the refresh were rejected, the header went back to "Sign in" and the key was removed ✅ |
 
-**Still to check, by the owner** (Claude doesn't type passwords that go to another host):
-a real sign-in with DummyJSON's demo user on aem.page `/login`, a reload, and a real expiry
-(set `TOKEN_MINUTES` to 1 locally, wait, then reload a page).
+**Real sign-in, by the owner** ✅ (2026-12-13; Claude doesn't type passwords that go to
+another host): signed in with DummyJSON's demo user on aem.page `/login`; the first name
+showed in the header and survived a reload. Still open, optional: a real expiry (set
+`TOKEN_MINUTES` to 1 locally, wait, then reload a page).
 
 ### Gotchas
 

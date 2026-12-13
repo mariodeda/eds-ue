@@ -271,6 +271,14 @@ header nav .nav-tools {
   grid-area: tools;
 }
 
+/* the link to the page being viewed */
+header nav .nav-sections a[aria-current='page'] {
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
 /* tools in one row: search, then the account link (module 8) */
 header nav .nav-tools .default-content-wrapper {
   display: flex;

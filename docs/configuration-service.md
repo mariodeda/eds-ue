@@ -699,13 +699,13 @@ the owner's admin token; reading isn't possible anonymously, so the file is the 
 | `/fragments/product-index` | layout of `/all-products`: "← Product browser" link, `All products` h1, intro | Universal Editor |
 | `/metadata` | Metadata sheet, columns `url`, `product-folder`, `title`, `description`, `sign-in-page`, `robots`; rows `/**` → `product-folder` `/products`, `sign-in-page` `/login` (module 8); `/all-products` → title "All products", description "Every product in the catalog, A to Z, each linked to its own page."; `/login` → `robots` `noindex` (module 8) | Sites console (spreadsheet) |
 | `/login` | `Sign in` h1 and the Sign In block, every field empty (module 8) | Universal Editor |
-| `/nav` | tools section: search icon, then a Button "Sign in" → `/content/aem-eds-test/login` (module 8) | Universal Editor |
+| `/nav` | brand: Button "eds-ue" → `/content/aem-eds-test/index` (renders `/`); sections: list "Products" → `/products`, "All products" → `/all-products` (2026-12-13, replacing the boilerplate's Examples / Getting Started / Documentation); tools: search icon, then a Button "Sign in" → `/content/aem-eds-test/login` (module 8) | Universal Editor (the list's `text` written directly) |
 
 **Published state:**
 
 | | Preview (aem.page) | Live (aem.live) |
 |---|---|---|
-| `/`, `/nav`, `/footer` | ✅ (`/` with every test component, Index List included; `/nav` with the Sign in link, 2026-12-12) | ✅ (`/` kept on the 7 December version on purpose; `/nav`, `/footer` removed from the index only) |
+| `/`, `/nav`, `/footer` | ✅ (`/` with every test component, Index List included; `/nav` with the Sign in link 2026-12-12 and real page links 2026-12-13) | ✅ (`/` kept on the 7 December version on purpose; `/nav`, `/footer` removed from the index only) |
 | `/products` | ✅ with the all-products link | ✅ with the all-products link |
 | `/products/product` | ✅ | ✗ (on purpose) |
 | `/products/1` … `/products/194` | ✅ (from the worker) | ✅ |

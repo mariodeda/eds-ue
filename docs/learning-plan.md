@@ -27,7 +27,7 @@ editor and the request timeline as the proof.
 | 5 | Pagination and URL state | ✅ Done | Product Browser block (Preact + Signals + htm), page-wide required-field check, Field Lab |
 | 6 | Detail pages | ✅ Done (practice exercise optional) | Product Detail block (htm without Preact, full-screen view), page templates with an authored layout, 194 generated product pages and an all products page (JSON2HTML), on Live |
 | 7 | Query index | ✅ Done ([Query index reference](query-index.md)) | Page and product indexes, Index List block (listing, related products, search), `scripts/query-index.js` |
-| 8 | Authentication (DummyJSON) | 🟡 Built and verified; the owner's real sign-in test is open | `scripts/auth.js` (localStorage session, shared refresh, tab sync), Sign In block on `/login`, account link in the header ([Authentication reference](authentication.md)) |
+| 8 | Authentication (DummyJSON) | ✅ Done (real expiry test optional) | `scripts/auth.js` (localStorage session, shared refresh, tab sync), Sign In block on `/login`, account link in the header ([Authentication reference](authentication.md)) |
 | 9 | Gated /profile | ⬜ To do | |
 | 10 | Production hardening | ⬜ To do | |
 
@@ -1608,8 +1608,24 @@ demo API (reference, section 4).
       rejected token → signed out). PageSpeed mobile on aem.page `/login`: 100 / 100 / 100,
       SEO 61 (noindex on purpose), LCP 0.9 s, CLS 0. Details and gotchas:
       [Authentication reference, section 8](authentication.md#8-the-module-8-build-2026-12-12).
-- [ ] **Owner:** sign in on aem.page `/login` with DummyJSON's demo user, reload, check the
-      name in the header; then a real expiry (`TOKEN_MINUTES = 1` locally).
+- [x] **Owner's real sign-in** ✅ (2026-12-13): demo user on aem.page `/login`, first name in
+      the header, still there after a reload.
+- [ ] Optional: a real expiry (`TOKEN_MINUTES = 1` locally, wait, reload).
+- [x] **Header with real pages** ✅ (2026-12-13): the boilerplate nav (brand "Button" → `#`,
+      plain words Examples / Getting Started / Documentation) now links real pages: brand
+      "eds-ue" → home, then *Products* (`/products`) and *All products* (`/all-products`).
+      The link to the page being viewed gets `aria-current="page"` (bold, underlined),
+      compared as public paths so it matches in the editor too; product pages
+      (`/products/12`) mark nothing, since only an exact match is the current page.
+      - The brand Button's fields were empty in the panel: the template's starter node has
+        `text`/`href`/`type`, which neither the panel nor the renderer reads. Set *Link* and
+        *Text*, then removed the three old properties.
+      - A link to `/content/aem-eds-test/index` renders as `/` on aem.page (`/index` itself
+        is a 404), so the home page can be picked like any other page.
+      - The list's links were written to its `text` property directly; adding links to a
+        rich-text list item by item in the editor is slow. `/all-products` is a generated
+        page with no AEM node, so it's a plain path, not a page picked in AEM.
+      - Still a placeholder: the search icon in the tools section links nowhere.
 
 What a frontend lead takes from it:
 - **The page can't know who is asking; the API can.** Everything visible about a session is
